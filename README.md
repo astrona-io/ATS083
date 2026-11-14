@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="https://astrona.io/courses/certified-kubernetes-network-engineer-ckne">
+    <img src="https://astrona.io/courses/certified-kubernetes-network-engineer-ckne/domains/ATS083.svg" alt="ATS083: Core Infrastructure and CNI, part of the Certified Kubernetes Network Engineer course on Astrona" width="100%">
+  </a>
+</p>
+
 # ATS083 — CKNE: Core Infrastructure and CNI
 
 Preparation for the **Core Infrastructure and CNI** domain of **Certified Kubernetes Network Engineer (CKNE)**.
