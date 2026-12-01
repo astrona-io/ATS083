@@ -1,4 +1,4 @@
-# Overview: Packet-level Tools: iptables And tcpdump (Playground)
+# Overview: Packet-level Tools: iptables, nftables And tcpdump (Playground)
 
 This is a playground, not a lab. It starts a fresh two-node kind cluster (Kubernetes v1.35.0) with flannel v0.28.10 as the network plugin, creates the example workloads, and waits. There is no task, no `astrona submit` and no pass or fail.
 

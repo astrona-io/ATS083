@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 360" width="860" height="360" role="img" aria-labelledby="title desc">
+  <title id="title">Where the node filters a request from a pod to a Service</title>
+  <desc id="desc">A request from a pod to a ClusterIP enters the node from cni0. It passes the raw table PREROUTING chain first, then the nat table PREROUTING chain, where KUBE-SERVICES performs DNAT to a pod IP. The node then routes the packet and it passes the forward hook, where the filter table and any nftables base chain on that hook can drop it. Last, POSTROUTING runs and the packet leaves through cni0 or flannel.1. A DROP in raw PREROUTING or in the forward hook stops the request, and the client sees a time-out.</desc>
+  <style>
+    .box { fill: #f4f5f7; stroke: #5b6472; }
+    .ask { fill: #fff7e0; stroke: #b7791f; }
+    .ok { fill: #e3f5e8; stroke: #2f855a; }
+    .drop { fill: #fde8e8; stroke: #c53030; }
+    .box, .ask, .ok, .drop { stroke-width: 1.5; }
+    .frame { fill: none; stroke: #9aa5b4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2933; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .label { font-size: 13px; font-weight: 600; fill: #7b8494; }
+    .good { fill: #2f855a; }
+    .bad { fill: #c53030; }
+    .strong { font-weight: 600; }
+    .line { fill: none; stroke: #7b8494; stroke-width: 1.5; }
+    .okline { fill: none; stroke: #2f855a; stroke-width: 1.75; }
+    .dashed { fill: none; stroke: #c53030; stroke-width: 1.5; stroke-dasharray: 6 5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#7b8494" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="arrowok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#2f855a" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="arrowbad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#c53030" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="box" x="20" y="60" width="130" height="60" rx="8"/>
+  <text x="85" y="86" text-anchor="middle">request from</text>
+  <text class="code" x="85" y="106" text-anchor="middle">cni0</text>
+
+  <rect class="ask" x="180" y="60" width="140" height="60" rx="8"/>
+  <text class="code" x="250" y="86" text-anchor="middle">raw</text>
+  <text class="code" x="250" y="106" text-anchor="middle">PREROUTING</text>
+
+  <rect class="ok" x="350" y="60" width="160" height="60" rx="8"/>
+  <text class="code" x="430" y="86" text-anchor="middle">nat PREROUTING</text>
+  <text x="430" y="106" text-anchor="middle"><tspan class="code">KUBE-SERVICES</tspan> DNAT</text>
+
+  <rect class="box" x="540" y="60" width="120" height="60" rx="8"/>
+  <text x="600" y="86" text-anchor="middle">routing</text>
+  <text x="600" y="106" text-anchor="middle">decision</text>
+
+  <rect class="ask" x="540" y="190" width="120" height="60" rx="8"/>
+  <text class="code" x="600" y="216" text-anchor="middle">forward</text>
+  <text x="600" y="236" text-anchor="middle">hook</text>
+
+  <rect class="ok" x="690" y="190" width="150" height="60" rx="8"/>
+  <text class="code" x="765" y="216" text-anchor="middle">POSTROUTING</text>
+  <text class="code" x="765" y="236" text-anchor="middle">cni0 / flannel.1</text>
+
+  <path class="okline" d="M150 90 H178" marker-end="url(#arrowok)"/>
+  <path class="okline" d="M320 90 H348" marker-end="url(#arrowok)"/>
+  <path class="okline" d="M510 90 H538" marker-end="url(#arrowok)"/>
+  <path class="okline" d="M600 120 V188" marker-end="url(#arrowok)"/>
+  <path class="okline" d="M660 220 H688" marker-end="url(#arrowok)"/>
+
+  <rect class="drop" x="180" y="190" width="140" height="60" rx="8"/>
+  <text x="250" y="216" text-anchor="middle">raw rule</text>
+  <text class="code" x="250" y="236" text-anchor="middle">--dport 9898 DROP</text>
+  <path class="dashed" d="M250 120 V188" marker-end="url(#arrowbad)"/>
+
+  <rect class="drop" x="350" y="270" width="170" height="60" rx="8"/>
+  <text x="435" y="296" text-anchor="middle"><tspan class="code">filter FORWARD</tspan> or</text>
+  <text class="code" x="435" y="316" text-anchor="middle">inet node-guard drop</text>
+  <path class="dashed" d="M560 250 L470 268" marker-end="url(#arrowbad)"/>
+  <text class="label" x="430" y="30" text-anchor="middle">Both iptables and nftables rules hook into the same points of the kernel</text>
+</svg>

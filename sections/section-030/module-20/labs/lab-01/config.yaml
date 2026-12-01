@@ -1,12 +1,13 @@
 # yaml-language-server: $schema=https://cli.astrona.io/schema/lab-config.schema.json
-# Record The Service Path Of probe (LAB). UNTESTED: static checks only. Graded against the live cluster.
+# Remove Node Rules That Drop Service Traffic (LAB). Checked by reading, not tested: static checks only.
 apiVersion: astrona.io/v1
 metadata:
   name: ats-083-lab-030-02-01
   docs:
-    prerequisites: prerequisites.md
-    question: question.md
-    solution: solution.md
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
 runtime:
   type: kind
   kind:
@@ -18,37 +19,44 @@ runtime:
       podSubnet: 10.244.0.0/16
 bootstrap:
   init:
-  - name: seed-environment
-    description: "Two-node kind cluster with flannel, plus the `probe` Service, the `shuttle` pod and the `drifter` pod. No evidence ConfigMap exists."
+  - name: seed-lab
+    description: "Two-node kind cluster with flannel, the probe Deployment and Service and the shuttle pod on the worker node. The bootstrap adds an iptables DROP rule for TCP port 9898 in the raw table and an nftables table inet node-guard that drops TCP port 9898 in the forward hook of the worker node."
     type: file
     source: bootstrap/setup.sh
-testing:
-  init:
-  - name: apply-reference-solution
-    description: Apply the reference solution
-    type: file
-    source: solution/apply.sh
-validation:
-  scripts:
-  - name: service-ip-recorded
-    description: "The report holds the live cluster IP of the probe Service"
-    type: file
-    source: validation/validate-service-ip-recorded.sh
-    hint: "Read spec.clusterIP of the Service probe in starfleet."
-  - name: endpoint-ip-recorded
-    description: "The report holds the live pod address behind the Service"
-    type: file
-    source: validation/validate-endpoint-ip-recorded.sh
-    hint: "Read the addresses of the EndpointSlice of probe, or status.podIP of the probe pod."
-  - name: probe-node-recorded
-    description: "The report holds the live node of the backend pod"
-    type: file
-    source: validation/validate-probe-node-recorded.sh
-    hint: "Read spec.nodeName of the pod with the label app=probe."
-  - name: kube-proxy-pods-recorded
-    description: "The report holds the live number of kube-proxy pods"
-    type: file
-    source: validation/validate-kube-proxy-pods-recorded.sh
-    hint: "Count the pods with the label k8s-app=kube-proxy in kube-system."
 teardown:
   keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: iptables-backend
+    description: "ConfigMap node-firewall records the backend that iptables -V reports on the worker node"
+    type: file
+    source: validation/validate-iptables-backend.sh
+    points: 1
+  - name: raw-rule-removed
+    description: "The raw table on the worker node no longer drops TCP port 9898, and the kube-proxy nat rules for probe are still there"
+    type: file
+    source: validation/validate-raw-rule-removed.sh
+    points: 1
+  - name: nft-rule-removed
+    description: "No nftables rule in inet node-guard drops TCP port 9898, and the kube-proxy nat rules for probe are still there"
+    type: file
+    source: validation/validate-nft-rule-removed.sh
+    points: 1
+  - name: service-reachable
+    description: "shuttle gets HTTP 200 from the probe Service on port 9898"
+    type: file
+    source: validation/validate-service-reachable.sh
+    points: 1

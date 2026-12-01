@@ -1,4 +1,4 @@
-# Packet-level Tools: iptables And tcpdump (Playground)
+# Packet-level Tools: iptables, nftables And tcpdump (Playground)
 
 - **Slug:** ats-083-playground-030-02
 - **Type:** Astrona playground. A clean environment with no task and no grading. UNTESTED: static checks only.

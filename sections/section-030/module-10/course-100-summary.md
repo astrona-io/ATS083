@@ -1,23 +1,18 @@
----
-draft: true
-exam_objectives:
-- Using Linux Tools (iptables, ip, tcpdump) for Packet-level Issues
----
 # Summary
 
-Every pod has its own network namespace with its own interfaces, addresses, routes and neighbour table. The runtime creates the namespace and the CNI plugin fills it. A veth pair connects the pod interface `eth0` to the node, where the other end is attached to a bridge. The command `ip` shows the state of whatever namespace it runs in.
+Every pod has its own network namespace with its own interfaces, addresses, routes, neighbour table and packet filter rules. The container runtime creates the namespace, and the CNI plugin fills it with the `ADD` command. With flannel, the `bridge` plugin creates a veth pair: `eth0` in the pod, and a `veth` interface on the node that is attached to the bridge `cni0`. `cni0` holds the gateway address of the node's pod range, and `flannel.1` carries packets to the other nodes inside VXLAN.
 
-## What you learned
+`ip` shows the namespace it runs in. `kubectl exec` runs it inside the pod, an ephemeral debug container brings it to a pod whose image has none, and `kubectl debug node` runs it in the node's namespace. The answers differ, so always check where a command ran.
 
-You can run `ip` in a pod with `kubectl exec`, in a running pod with an ephemeral debug container, and in the host namespace with `kubectl debug node`. The result depends on the namespace, so always check where the command runs.
+`ip link` shows state, MTU and MAC address, and `eth0@ifN` names the interface index of the veth peer. `ip addr` shows the address and prefix. `ip route` shows the default route, the pod network route and the connected route, and `ip route get` shows the kernel's choice for one destination. A pod reaches every ClusterIP through its default route. `ip neigh` shows whether the gateway answered ARP.
 
-The object `link` shows state, MTU and MAC address. The object `addr` shows addresses and prefix lengths. The object `route` shows the default gateway and `route get` shows the choice of the kernel for one destination. The object `neigh` shows which neighbours answered ARP requests.
+From a privileged shell on the node, `crictl pods`, `crictl ps` and `crictl inspect` lead from a pod name to the PID of its container. `nsenter -t <PID> -n` then runs the node's tools in the pod's namespace with the node's rights, so it can repair a route or an MTU that the container itself cannot change. Such a repair lasts only as long as the pod.
 
-An MTU that is too high for the vxlan overlay lets small packets pass and drops large ones. A missing default route or a `FAILED` gateway entry stops all traffic that leaves the node.
+Key facts to remember:
 
-- A pod namespace is shared by all containers of the pod.
-- The `eth0@if` suffix names the interface index of the veth peer.
-- `ip -4 -o addr show dev eth0` is a compact form for scripts.
-- Read first, change nothing by hand in a running pod.
+- All containers of a pod share one network namespace.
+- The pod gateway is the `cni0` address; the pod MTU is `FLANNEL_MTU` in `/run/flannel/subnet.env`.
+- The number after `@if` in the pod is the index of the host `veth` on the node.
+- `kubectl debug node/...` leaves a `node-debugger-...` pod behind; delete it.
 
 <!-- astrona:playground:destroy -->

@@ -1,76 +1,84 @@
----
-draft: true
-exam_objectives:
-- Using Linux Tools (iptables, ip, tcpdump) for Packet-level Issues
----
 # Capturing Packets With tcpdump
 
-`iptables` tells you what the node should do with a packet. `tcpdump` shows what crosses an interface. When a connection fails, a capture answers questions that no Kubernetes object can answer: did the request leave the client, did it arrive, did the server answer, and did the answer come back. This part explains where to capture, how to write a filter and how to read the result.
+`iptables` tells you what the node should do with a packet. `tcpdump` shows what really crosses an interface. When a connection fails, a capture answers questions that no Kubernetes object can answer: did the request leave the client, did it arrive, did the server answer, and did the answer come back. This page explains how to get `tcpdump` where you need it, where to capture, how to write a filter and how to read the result.
 
 ## What tcpdump does
 
-`tcpdump` opens a network interface in the namespace where it runs, receives a copy of the packets and prints one line for each packet. It does not change traffic. It needs the privilege to open a raw socket, so it normally runs as root with the capability `NET_RAW`.
+`tcpdump` opens a network interface in the namespace where it runs, receives a copy of each packet and prints one line per packet. It does not change traffic. It needs the right to open a raw socket, so it runs as root with the capability `NET_RAW`, and with `NET_ADMIN` to switch an interface into promiscuous mode.
 
-Two facts decide where you can see traffic. First, `tcpdump` sees only the interfaces of its own network namespace. A capture in the host namespace does not show the loopback traffic of a pod. Second, a capture sees packets in the form they have on that interface. Before the Service `DNAT` the destination is the Service address, and after it the destination is the pod address. The same request looks different at different points of the path.
+Two facts decide what a capture shows. First, `tcpdump` sees only the interfaces of its own network namespace. A capture in the node namespace does not show traffic on the loopback interface of a pod. Second, a capture shows each packet as it is on that interface. Before the Service `DNAT` the destination is the ClusterIP; after it, the destination is the pod address. The same request looks different at different points of the path.
+
+## Getting tcpdump where you need it
+
+The `kind` node image has no `tcpdump`, and most application images have none either. So you bring it in a tool image. `nicolaka/netshoot:v0.14` is a network troubleshooting image that contains `tcpdump`, `ip`, `curl` and `nft`.
+
+To capture inside a pod, add an ephemeral debug container to it. The container shares the network namespace of the pod, so `eth0` is the pod's interface. The `netadmin` profile gives the container `NET_ADMIN` and `NET_RAW`:
+
+```sh
+PROBE_POD=$(kubectl -n starfleet get pods -l app=probe -o jsonpath='{.items[0].metadata.name}')
+kubectl -n starfleet debug -it "pod/$PROBE_POD" --profile=netadmin --image=nicolaka/netshoot:v0.14 --target=probe -- tcpdump -nn -i eth0 tcp port 9898
+```
+
+To capture on a node, start a node debug pod with the same image. A node debug pod uses the host network, so `tcpdump` runs from the image but sees every interface of the node. Do not add `chroot /host` here, because the node has no `tcpdump`:
+
+```sh
+kubectl debug node/<NODE_NAME> -it --profile=sysadmin --image=nicolaka/netshoot:v0.14 -- tcpdump -nn -i any tcp port 9898
+```
+
+The interface name `any` captures on all interfaces at once, which helps when you do not know the path yet. Stop either capture with Ctrl+C.
 
 ## Where to capture
 
-Choose the point of capture by the question you want to answer.
+Choose the point of capture by the question you want to answer:
 
-- Inside the client pod. It shows the packet as the application sent it, with the Service address as the destination. Use it to see whether the client sends anything and whether replies arrive.
-- Inside the server pod. It shows the packet after the `DNAT`, with the pod address as the destination. Use it to see whether the request reaches the server at all.
-- On the node, on the veth interface of a pod or on the bridge. It shows traffic of all pods of the node.
-- On the node, on the flannel interface or on the node interface. It shows traffic between nodes. On the node interface the overlay traffic is wrapped in UDP packets. For the vxlan backend the outer port is UDP 8472 in the default flannel setup, so a filter for that port shows the tunnel.
+- In the client pod: the packet as the application sent it, with the ClusterIP as destination. It shows whether the client sends anything and whether replies arrive.
+- In the server pod: the packet after the `DNAT`, with the pod address as destination. It shows whether the request reaches the server at all.
+- On the node, on the host `veth` of one pod: all traffic of that pod, seen from the node.
+- On the node, on `cni0`: traffic of all pods of the node.
+- On the node interface `eth0`: traffic between nodes. Flannel's VXLAN backend wraps pod packets in UDP, and in the default flannel setup the outer port is UDP 8472, so the filter `udp port 8472` shows the tunnel.
+
+The host `veth` of a pod is the node interface whose index is the number after `eth0@if` in the pod. Read the number in the pod, then find the name in the node debug pod:
+
+```sh
+kubectl -n starfleet exec shuttle -- ip link show dev eth0
+ip -o link | awk -F': ' '$1 == <PEER_INDEX> {split($2, name, "@"); print name[1]}'
+```
+
+Run the second command in the node debug pod of the node that runs `shuttle`, with `<PEER_INDEX>` set to that number. Then `tcpdump -nn -i <VETH_NAME>` captures only the traffic of `shuttle`, even on a busy node.
 
 Capture on both sides of one hop and compare. A packet that appears on the sender side and is missing on the receiver side was dropped between them.
 
-## Getting tcpdump into a pod or onto a node
-
-Most application images do not contain `tcpdump`. Add it without changing the pod, with an ephemeral debug container that shares the network namespace of the target container. The image must contain `tcpdump`. Network troubleshooting images do, such as netshoot, so check the tag you use.
-
-<!-- astrona:playground:renew -->
-
-```sh
-kubectl -n starfleet debug -it pod/<probe-pod-name> --image=<image-with-tcpdump> --target=probe -- tcpdump -n -i eth0
-```
-
-Replace `<probe-pod-name>` with the name from `kubectl -n starfleet get pods` and `<image-with-tcpdump>` with the image you chose. The debug container shares the namespace of the pod, so `eth0` is the interface of the pod. For a capture on the node, use the node form with the profile for system administration:
-
-```sh
-kubectl debug node/<node-name> -it --profile=sysadmin --image=<image-with-tcpdump> -- tcpdump -n -i any host <pod-address>
-```
-
-On the node the debug pod uses the host network, so the interface list is the list of the node. The interface name `any` captures on all interfaces at once, which is useful when you do not know the path.
-
 ## Writing a filter
 
-Without a filter, a capture on a busy node is unreadable. A filter uses the pcap expression language. These options and primitives cover most cases:
+Without a filter, a capture on a busy node is unreadable. A filter uses the pcap expression language, and these options and parts cover most cases:
 
-- `-n` prints addresses and ports as numbers. It stops name lookups that would slow down the output and add their own DNS traffic.
+- `-n` prints addresses as numbers, and `-nn` also prints ports as numbers. This stops name lookups, which slow the output and add DNS traffic of their own.
 - `-i <interface>` selects the interface.
 - `-c <count>` stops after that many packets.
-- `host <address>`, `src host <address>` and `dst host <address>` select packets by address.
+- `host <address>`, `src host <address>` and `dst host <address>` select by address.
 - `port <number>`, `tcp`, `udp` and `icmp` select by protocol and port.
-- `and`, `or` and `not` combine primitives, and parentheses group them.
+- `and`, `or` and `not` combine parts; parentheses group them, inside quotes.
 - `-w <file>` writes raw packets to a file, and `-r <file>` reads a file back.
-- `-e` prints the link layer header with the MAC addresses.
+- `-U` writes each packet to the `-w` file at once instead of when a buffer is full.
+- `-e` prints the link-layer header with the MAC addresses.
 
-An example that selects the requests of one client to the `probe` Service port:
+A capture to a file lets you start it, run the test, and read it later without racing the output. In the node debug pod, write the packets for one pod address to a file, and read it back after the test:
 
 ```sh
-tcpdump -n -i eth0 host <client-address> and tcp port 9898
+tcpdump -i any -nn -U -c 20 -w /tmp/probe.pcap "tcp port 9898 and host <PROBE_POD_IP>"
+tcpdump -nn -r /tmp/probe.pcap
 ```
 
-Replace `<client-address>` with the address of `shuttle`. While the capture runs, start `curl` from `shuttle` against the Service in a second terminal.
+Replace `<PROBE_POD_IP>` with an address from `kubectl -n starfleet get pods -l app=probe -o wide`. While the first command waits, send a request from `shuttle` to the `probe` Service in a second terminal. The file lives in the debug pod and goes away with it.
 
 ## Reading a TCP capture
 
-Each line has a time stamp, the protocol, the source and destination with ports, and the TCP flags. The flags tell the stage of the connection.
+Each line has a time stamp, the protocol, the source and destination with ports, and the TCP flags. The flags show the stage of the connection:
 
 - `[S]` is a SYN, the first packet of a new connection.
 - `[S.]` is a SYN-ACK, the answer of the server.
-- `[.]` is an ACK. `[P.]` is data with ACK. `[F.]` closes the connection.
-- `[R]` or `[R.]` is a reset. It means the receiver refused the connection or does not know it.
+- `[.]` is an ACK, `[P.]` is data with an ACK, and `[F.]` closes the connection.
+- `[R]` or `[R.]` is a reset: the receiver refused the connection or does not know it.
 
 Four patterns cover most faults:
 
@@ -81,13 +89,19 @@ Four patterns cover most faults:
 | Handshake completes, data stops | A size problem on the path, often the MTU, or an application that does not answer |
 | SYN seen on the client but not on the server | A rule or route dropped it between the two captures |
 
-Compare the client capture and the server capture. Check also the source and destination addresses in both: the destination in the client capture should be the Service address, and in the server capture it should be the pod address. If both show the Service address, the `DNAT` did not happen.
+Check the addresses as well as the flags. In the client capture the destination should be the ClusterIP, and in the server capture it should be the pod address. If the server never sees the request and the client shows a repeated SYN, look for a `DROP` rule on the node between them.
 
-## Capturing UDP and DNS
+The same method works for UDP. A DNS query is a UDP packet to port 53, and the capture shows the query and the answer as two lines with the same transaction number. The filter `udp port 53` shows only DNS traffic.
 
-The same method works for UDP. A DNS query is a UDP packet to port 53, and the capture shows the query and the answer as two lines with the same transaction number. A query without an answer points to a lost packet or a DNS server that does not run. Use the filter `udp port 53` to see only DNS traffic.
+You can now bring `tcpdump` to a pod or a node, pick the interface that answers your question, and read where a connection stops. When a capture shows a packet that enters the node and never leaves, and `iptables-save` shows nothing that drops it, the rule is in a place `iptables` does not show.
 
 ## Common pitfalls
 
 > [!WARNING]
-> A capture can expose passwords and tokens in unencrypted traffic, so capture only what you need, use a filter, and delete the files when you are done. Do not leave ephemeral containers or node debug pods running, because a debug pod on a node holds a privileged view of the node. Remember that a capture shows a copy of the traffic: the packet counters of the interface and the lines of the capture can differ if the capture buffer overflows on a busy node.
+> `kubectl debug node/... -- chroot /host tcpdump` fails on a `kind` node, because the node has no `tcpdump`. Run `tcpdump` from the tool image instead.
+>
+> A capture can show passwords and tokens in unencrypted traffic. Capture only what you need, use a filter, and delete capture files when you are done.
+>
+> Ephemeral containers stay in the pod spec, and node debug pods keep running after you leave them. Delete the `node-debugger-...` pods, because they hold a privileged view of the node.
+>
+> On a busy node, `tcpdump` can drop packets from its own buffer. The summary at the end of a capture says how many packets the kernel dropped; a capture with dropped packets is not proof that a packet never arrived.

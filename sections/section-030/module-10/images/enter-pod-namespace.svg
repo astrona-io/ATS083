@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 230" width="860" height="230" role="img" aria-labelledby="title desc">
+  <title id="title">From a pod name to its network namespace on the node</title>
+  <desc id="desc">On the node, crictl pods finds the pod sandbox by name and namespace, crictl ps finds the container in that sandbox, crictl inspect prints the process ID of the container, and nsenter with that process ID runs ip inside the pod's network namespace with the rights of the node.</desc>
+  <style>
+    .box { fill: #f4f5f7; stroke: #5b6472; }
+    .ask { fill: #fff7e0; stroke: #b7791f; }
+    .ok { fill: #e3f5e8; stroke: #2f855a; }
+    .drop { fill: #fde8e8; stroke: #c53030; }
+    .box, .ask, .ok, .drop { stroke-width: 1.5; }
+    .frame { fill: none; stroke: #9aa5b4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2933; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .label { font-size: 13px; font-weight: 600; fill: #7b8494; }
+    .good { fill: #2f855a; }
+    .bad { fill: #c53030; }
+    .strong { font-weight: 600; }
+    .line { fill: none; stroke: #7b8494; stroke-width: 1.5; }
+    .okline { fill: none; stroke: #2f855a; stroke-width: 1.75; }
+    .dashed { fill: none; stroke: #c53030; stroke-width: 1.5; stroke-dasharray: 6 5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#7b8494" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="arrowok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#2f855a" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="arrowbad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#c53030" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="box" x="20" y="60" width="180" height="70" rx="8"/>
+  <text class="code" x="110" y="90" text-anchor="middle">crictl pods</text>
+  <text x="110" y="112" text-anchor="middle">pod sandbox ID</text>
+  <rect class="box" x="230" y="60" width="180" height="70" rx="8"/>
+  <text class="code" x="320" y="90" text-anchor="middle">crictl ps --pod</text>
+  <text x="320" y="112" text-anchor="middle">container ID</text>
+  <rect class="box" x="440" y="60" width="180" height="70" rx="8"/>
+  <text class="code" x="530" y="90" text-anchor="middle">crictl inspect</text>
+  <text class="code" x="530" y="112" text-anchor="middle">.info.pid</text>
+  <rect class="ok" x="650" y="60" width="190" height="70" rx="8"/>
+  <text class="code" x="745" y="90" text-anchor="middle">nsenter -t PID -n</text>
+  <text x="745" y="112" text-anchor="middle">ip in the pod namespace</text>
+  <path class="line" d="M200 95 H228" marker-end="url(#arrow)"/>
+  <path class="line" d="M410 95 H438" marker-end="url(#arrow)"/>
+  <path class="line" d="M620 95 H648" marker-end="url(#arrow)"/>
+  <text class="label" x="430" y="170" text-anchor="middle">Every step runs in a privileged shell on the node that runs the pod.</text>
+  <text class="label" x="430" y="192" text-anchor="middle">The container itself needs no tools and no NET_ADMIN capability.</text>
+</svg>

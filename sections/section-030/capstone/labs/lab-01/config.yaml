@@ -1,16 +1,19 @@
 # yaml-language-server: $schema=https://cli.astrona.io/schema/lab-config.schema.json
-# Packet-level Capstone (LAB). UNTESTED: static checks only. Graded against the live cluster.
+# Trace And Repair A Broken Pod Path (LAB). Checked by reading, not tested: static checks only.
 apiVersion: astrona.io/v1
 metadata:
   name: ats-083-lab-030-cap
   docs:
-    prerequisites: prerequisites.md
-    question: question.md
-    solution: solution.md
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
 runtime:
   type: kind
   kind:
     image: kindest/node:v1.35.0@sha256:452d707d4862f52530247495d180205e029056831160e22870e37e3f6c1ac31f
+    preloadImages:
+    - docker.io/nicolaka/netshoot:v0.14
     nodes:
       workers: 1
     networking:
@@ -18,37 +21,44 @@ runtime:
       podSubnet: 10.244.0.0/16
 bootstrap:
   init:
-  - name: seed-environment
-    description: "Two-node kind cluster with flannel and the example workloads. No report and no `netcheck` pod exist."
+  - name: seed-lab
+    description: "Two-node kind cluster with flannel, the probe Deployment and Service and the shuttle pod on the worker node. The bootstrap deletes the default route of shuttle from the node and adds an nftables table inet node-guard that drops TCP port 9898 in the forward hook."
     type: file
     source: bootstrap/setup.sh
-testing:
-  init:
-  - name: apply-reference-solution
-    description: Apply the reference solution
-    type: file
-    source: solution/apply.sh
-validation:
-  scripts:
-  - name: drifter-settings-recorded
-    description: "The report holds the live address and MTU of eth0 in the drifter pod"
-    type: file
-    source: validation/validate-drifter-settings-recorded.sh
-    hint: "Run ip -4 addr show dev eth0 and cat /sys/class/net/eth0/mtu inside drifter in outpost."
-  - name: probe-service-data-recorded
-    description: "The report holds the live cluster IP and backend address of probe"
-    type: file
-    source: validation/validate-probe-service-data-recorded.sh
-    hint: "Read spec.clusterIP of the Service and the address in its EndpointSlice."
-  - name: netcheck-host-network
-    description: "The pod netcheck uses the host network and has the address of its node"
-    type: file
-    source: validation/validate-netcheck-host-network.sh
-    hint: "Set hostNetwork: true in the pod spec. The pod address then equals the InternalIP of its node."
-  - name: netcheck-reaches-probe
-    description: "The pod netcheck reaches the probe Service by its cluster IP"
-    type: file
-    source: validation/validate-netcheck-reaches-probe.sh
-    hint: "A host network pod does not use cluster DNS by default, so call the cluster IP and not the name."
 teardown:
   keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: shuttle-route
+    description: "shuttle has one IPv4 default route via the cni0 address of its node on eth0, and is still the original pod"
+    type: file
+    source: validation/validate-shuttle-route.sh
+    points: 1
+  - name: node-rule-removed
+    description: "No nftables rule in inet node-guard drops TCP port 9898, and the kube-proxy nat rules for probe are still there"
+    type: file
+    source: validation/validate-node-rule-removed.sh
+    points: 1
+  - name: service-reachable
+    description: "shuttle gets HTTP 200 from the probe Service on port 9898"
+    type: file
+    source: validation/validate-service-reachable.sh
+    points: 1
+  - name: capture-saved
+    description: "Pod netcheck runs nicolaka/netshoot:v0.14 on the host network of the worker node, and /tmp/probe.pcap holds a reply from probe port 9898 to shuttle"
+    type: file
+    source: validation/validate-capture-saved.sh
+    points: 1

@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-# Creates the starting state of this environment on the empty kind cluster.
+# Starting state: flannel, the probe Service and the shuttle pod. Then, on the
+# worker node, the bootstrap adds an iptables rule in the raw table and an
+# nftables table that both drop TCP port 9898, so the Service stops working.
 set -euo pipefail
-if [[ "$(kubectl config current-context)" != "kind-astro-ats-083-lab-030-02-01" ]]; then
+context="${ASTRONA_KUBE_CONTEXT:-kind-astro-ats-083-lab-030-02-01}"
+if [[ "$(kubectl config current-context)" != "$context" ]]; then
   printf 'Refusing to operate on another Kubernetes context\n' >&2
   exit 1
 fi
+engine="${ASTRONA_CONTAINER_ENGINE:-podman}"
+cluster="${ASTRONA_KIND_CLUSTER:-astro-ats-083-lab-030-02-01}"
+namespace=starfleet-083-030-02-01
 bootstrap_directory="$(cd "$(dirname "$0")" && pwd)"
 download_checked() {
   local url="$1" checksum="$2" target="$3"
@@ -24,6 +30,18 @@ kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=300s
 kubectl wait --for=condition=Ready nodes --all --timeout=180s
 kubectl -n kube-system rollout status deployment/coredns --timeout=300s
 kubectl apply -f "$bootstrap_directory/manifests/start.yaml"
-kubectl -n starfleet rollout status deployment/probe --timeout=180s
-kubectl -n starfleet wait --for=condition=Ready pod/shuttle --timeout=120s
-kubectl -n outpost wait --for=condition=Ready pod/drifter --timeout=120s
+kubectl -n "$namespace" rollout status deployment/probe --timeout=180s
+kubectl -n "$namespace" wait --for=condition=Ready pod/shuttle --timeout=120s
+
+# The control-plane node is tainted, so the lab pods run on the worker node.
+for pod in shuttle "$(kubectl -n "$namespace" get pods -l app=probe -o jsonpath='{.items[0].metadata.name}')"; do
+  node="$(kubectl -n "$namespace" get pod "$pod" -o jsonpath='{.spec.nodeName}')"
+  if [[ "$node" != "$cluster-worker" ]]; then
+    printf '%s runs on %s, expected %s\n' "$pod" "$node" "$cluster-worker" >&2
+    exit 1
+  fi
+done
+"$engine" exec "$cluster-worker" iptables -t raw -I PREROUTING -p tcp --dport 9898 -j DROP
+"$engine" exec "$cluster-worker" nft add table inet node-guard
+"$engine" exec "$cluster-worker" nft add chain inet node-guard forward '{ type filter hook forward priority filter; policy accept; }'
+"$engine" exec "$cluster-worker" nft add rule inet node-guard forward tcp dport 9898 drop

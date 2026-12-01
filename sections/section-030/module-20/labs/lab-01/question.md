@@ -1,25 +1,10 @@
----
-draft: true
-exam_objectives:
-- Using Linux Tools (iptables, ip, tcpdump) for Packet-level Issues
----
-# Record The Service Path Of probe
+# Remove Node Rules That Drop Service Traffic
 
-Solve this question on: `terminal`
+In namespace `starfleet-083-030-02-01`, requests from the pod `shuttle` to the Service `probe` on port 9898 time out. Two rules added by hand on the worker node drop the traffic.
 
-The Service `probe` in the namespace `starfleet` sends traffic to a backend pod. The platform team wants a short report of the path of a request: the virtual address, the backend address, the node of the backend and the number of kube-proxy pods that write the Service rules. Read the values from the live cluster. Do not guess them.
+1. Create the ConfigMap `node-firewall` in `starfleet-083-030-02-01` with the key `iptables-backend`: the backend that `iptables -V` reports on the worker node (`nf_tables` or `legacy`).
+2. Remove the iptables rule that drops TCP port 9898 from the worker node.
+3. Remove the nftables rule that drops TCP port 9898 from the worker node.
+4. Make `shuttle` get HTTP 200 from `http://<probe ClusterIP>:9898/healthz`.
 
-Connect to the cluster first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
-
-```sh
-export KUBECONFIG="$(astrona kubeconfig ats-083-lab-030-02-01)"
-```
-
-Create the ConfigMap `cni-evidence` in the namespace `starfleet` with these four keys:
-
-1. `service-ip`: the cluster IP of the Service `probe`.
-2. `endpoint-ip`: the pod address that the EndpointSlice of `probe` lists.
-3. `probe-node`: the name of the node that runs the pod with the label `app=probe`.
-4. `kube-proxy-pods`: the number of pods with the label `k8s-app=kube-proxy` in the namespace `kube-system`.
-
-The grader reads the same values from the live API and compares them with your ConfigMap. Do not change any other object.
+Do not flush or delete the rules of kube-proxy or flannel, and do not change the `probe` Deployment, the Service or `shuttle`.

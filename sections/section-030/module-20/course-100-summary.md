@@ -1,21 +1,19 @@
----
-draft: true
-exam_objectives:
-- Using Linux Tools (iptables, ip, tcpdump) for Packet-level Issues
----
 # Summary
 
-In a default cluster, kube-proxy turns a Service into iptables rules in the `nat` table. The chain `KUBE-SERVICES` matches the cluster IP and port, a `KUBE-SVC-` chain chooses an endpoint, and a `KUBE-SEP-` chain performs the `DNAT` to the pod address. The rules exist on every node, so a Service works from any pod, and a fault in kube-proxy on one node affects only that node.
+A Service address is virtual, so the node rewrites the destination of each request before it leaves. In iptables mode kube-proxy writes these rules into the `nat` table: `KUBE-SERVICES` matches the ClusterIP and port, a `KUBE-SVC-` chain picks an endpoint, and a `KUBE-SEP-` chain does the `DNAT` to the pod address. Every node has the same rules, and a request is rewritten on the node where it starts. `iptables-save` and `iptables -L -n -v` read the rules and their counters, and the comment with the namespace and Service name finds the right chain.
 
-## What you learned
+Other rules can stop the same request. A `DROP` in `raw PREROUTING` stops it before the `DNAT`, and a `DROP` on the forward hook stops it after. A single rule is removed with `-D` and its exact match; flushing a chain removes the Service rules of the whole node.
 
-You read the rules with `iptables-save -t nat` from a debug pod on the node, with the profile for system administration. You found the chain of one Service by the comment with its namespace and name, and compared the addresses in the rules with the Service, the EndpointSlice and the pod. The counters of a rule show whether packets reach it.
+`tcpdump` shows what really crosses an interface. The `kind` node has no `tcpdump`, so it comes from a tool image, in an ephemeral debug container for a pod or in a node debug pod for the node. The host `veth` of a pod, found by its interface index, holds only that pod's traffic. A filter keeps the capture readable, `-w` and `-r` save and read it, and the TCP flags show where a connection stops.
 
-You captured traffic with `tcpdump` inside a pod, using an ephemeral debug container, and on a node. A filter keeps the output readable. The TCP flags show the stage of the connection: SYN, SYN-ACK, data, reset and close. Captures on both sides of a hop show where a packet was lost, and the destination address shows whether the `DNAT` happened.
+`iptables` has two backends. `iptables -V` shows `nf_tables` or `legacy`, and each set of tools shows only its own rules. `nft list tables`, `nft list table` and `nft list ruleset` show everything in the nftables framework, including tables that `iptables-save` never prints. Every base chain on a hook sees the packet, so a `drop` in any table ends it. In nftables mode kube-proxy keeps its rules in its own `kube-proxy` table instead of the `KUBE-` chains.
 
-- Service addresses are virtual. The node rewrites the destination before the packet leaves.
-- `iptables` explains what should happen, and `tcpdump` proves what happened.
-- Read the rules and the captures. Do not flush chains of kube-proxy.
-- Remove debug containers and debug pods when you are finished.
+Key facts to remember:
+
+- `iptables` explains what should happen; `tcpdump` proves what happened.
+- Never run `iptables -F` or `nft flush ruleset` on a cluster node.
+- `nft -a` prints rule handles; `nft delete rule` needs one, and `nft delete table` removes a whole table.
+- kube-proxy uses iptables mode when no mode is set; nftables mode needs kernel 5.13 or later.
+- Delete debug pods when you are done.
 
 <!-- astrona:playground:destroy -->

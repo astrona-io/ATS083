@@ -1,95 +1,85 @@
----
-draft: true
-exam_objectives:
-- Using Linux Tools (iptables, ip, tcpdump) for Packet-level Issues
----
 # The Network Namespace Of A Pod
 
-A pod does not see the network of its node. It sees its own copy of the network stack. The Linux kernel provides this with network namespaces. This part explains what a network namespace holds, how the container runtime and the CNI plugin build one for a pod, and how you enter it to run `ip`.
+A pod does not see the network of its node. It sees its own copy of the network stack, with its own interfaces and routes. The Linux kernel provides this copy with a network namespace. Before you can read the network state of a pod, you must know what that namespace holds, who builds it, and how you get into it.
 
 ## What a network namespace holds
 
-A network namespace is an isolated set of network resources inside one kernel. Each namespace has its own:
+A network namespace is an isolated set of network resources inside one Linux kernel. Each namespace has its own:
 
-- network interfaces, such as `lo` and `eth0`,
-- IP addresses on those interfaces,
-- routing tables,
-- neighbour (ARP) tables,
-- firewall rules for iptables and nftables,
+- network interfaces, such as `lo` and `eth0`;
+- IP addresses on those interfaces;
+- routing tables;
+- neighbour tables, which map IP addresses to MAC addresses (the Address Resolution Protocol, ARP, fills them);
+- packet filter rules for iptables and nftables;
 - port numbers, so two namespaces can both listen on port 80.
 
-A process that runs in a namespace sees only these resources. The node has a namespace of its own, called the host namespace or the root namespace. All containers of one pod share one namespace, so they share the pod address and they reach each other on `127.0.0.1`.
+A process in a namespace sees only these resources. The node has a namespace of its own, called the host namespace or root namespace. All containers of one pod share one network namespace, so they share the pod address and reach each other on `127.0.0.1`.
 
 ## How a pod gets its namespace
 
-The sequence below happens each time the kubelet starts a pod. It matches the CNI contract: the runtime creates the namespace and the plugin fills it.
+The namespace exists before any container of the pod starts. The kubelet, the container runtime and the Container Network Interface (CNI) plugin build it in a fixed order each time a pod starts:
 
-1. The kubelet asks the container runtime to create the pod sandbox.
-2. The runtime creates a new network namespace for the sandbox. The sandbox container, also called the pause container, holds the namespace open.
-3. The runtime calls the CNI plugin with the command `ADD`, the namespace path and the interface name `eth0`.
-4. The plugin creates the interface and the address, and sets the routes inside the namespace.
+1. The kubelet asks the container runtime (containerd in `kind`) to create the pod sandbox.
+2. The runtime creates a new network namespace for the sandbox. The pause container of the sandbox holds the namespace open.
+3. The runtime calls the CNI plugin with the command `ADD`, the path of the namespace and the interface name `eth0`.
+4. The plugin creates the interface, gives it an address and sets the routes inside the namespace.
 5. The runtime starts the containers of the pod in the same namespace.
 
-When the pod is deleted, the runtime calls the plugin with `DEL`, and the namespace is removed.
+When the pod is deleted, the runtime calls the plugin with `DEL`, and the namespace is removed. So a new pod always gets a fresh namespace, built from the plugin configuration. A change you make by hand in a running namespace lives only as long as that pod.
 
 ## The veth pair
 
-An interface in the pod namespace must be connected to something outside it. The usual tool is a veth pair. A veth pair is two virtual interfaces that are linked like the two ends of a cable: a packet sent into one end comes out of the other end.
+An interface in the pod namespace must be connected to something outside it. Flannel, like most plugins, uses a veth pair for this. A veth pair is two virtual interfaces that are joined: a packet sent into one end comes out of the other end.
 
-The plugin puts one end in the pod namespace and names it `eth0`. It leaves the other end in the host namespace, where it gets a name such as `veth` followed by random characters. With the `bridge` plugin, which flannel uses, the host end is attached to a Linux bridge, normally named `cni0`. The bridge connects all pods of a node and carries the gateway address of the node range.
+The `bridge` plugin, which flannel calls on each node, puts one end in the pod namespace and names it `eth0`. It leaves the other end in the host namespace, with a name such as `veth` followed by eight hexadecimal characters, and attaches it to a Linux bridge named `cni0`. The bridge joins all pods of the node and carries the gateway address of the node's pod range.
 
-```mermaid
-flowchart LR
-    subgraph POD["Pod network namespace"]
-        E0["eth0 (pod address)"]
-    end
-    subgraph HOST["Host network namespace"]
-        V["vethXXXX"]
-        B["cni0 bridge (gateway address)"]
-        F["flannel.1 (vxlan to other nodes)"]
-    end
-    E0 --- V
-    V --- B
-    B --> F
-```
+![Diagram: the path of a packet from eth0 in a pod through the veth pair and cni0 to another pod or to flannel.1](images/pod-packet-path.svg)
 
-Each veth end knows its peer by an interface index. The output of `ip link` in the pod shows the index of the peer after the name, in the form `eth0@if` and a number. The host interface with that index is the other end of the cable. This is the fastest way to match a pod to its host interface.
+The drawing shows where each piece lives: `eth0` in the pod namespace, and the host end of the veth pair, `cni0` and `flannel.1` in the node namespace. A packet for a pod on another node leaves through `flannel.1`, the VXLAN device of flannel, which wraps it in a UDP packet for the other node.
+
+Each veth end knows its peer by an interface index, a number the kernel gives every interface in a namespace. `ip link` in the pod prints the index of the peer after the name, as `eth0@if` followed by a number. The node interface with that index is the host end of the same pair. That is the fastest way to find which `veth` interface on the node belongs to a pod.
 
 ## Entering the namespace of a pod
 
-You have three ways to run `ip` in the namespace of a pod. Which one works depends on what the container image contains.
+There are several ways to run `ip` in the namespace of a pod. Which one works depends on what the container image contains and on what rights you need.
 
-The first way is `kubectl exec`. It runs a command inside a container of the pod. It works when the image has an `ip` binary. The client image in the playground has the busybox tools, which include a small `ip`.
-
-<!-- astrona:playground:renew -->
+The first way is `kubectl exec`. It runs a command inside a container of the pod, so it works only when the image has the command. The `shuttle` image has the busybox tools, which include a small `ip`:
 
 ```sh
 kubectl -n starfleet exec shuttle -- ip addr show
 ```
 
-The second way is an ephemeral debug container. It adds a new container with a tool image to the running pod. The new container shares the network namespace of the pod, so `ip` shows the same interfaces. This works for images that have no shell, such as the image of the `probe` pod:
+You see two interfaces: `lo` and `eth0@if` with a number, which holds the pod address.
+
+The second way is an ephemeral debug container. `kubectl debug` adds a new container with a tool image to the running pod. The new container shares the network namespace of the pod, so `ip` shows the same interfaces. This works for images without a shell, such as the image of the `probe` pods:
 
 ```sh
-kubectl -n starfleet debug -it pod/<probe-pod-name> --image=busybox:1.37.0 --target=probe -- sh
+PROBE_POD=$(kubectl -n starfleet get pods -l app=probe -o jsonpath='{.items[0].metadata.name}')
+kubectl -n starfleet debug -it "pod/$PROBE_POD" --image=busybox:1.37.0 --target=probe -- ip addr show
 ```
 
-Replace `<probe-pod-name>` with the name from `kubectl -n starfleet get pods`. The option `--target` names the container whose process namespaces the debug container should join.
+The option `--target` names the container whose process namespace the debug container joins. An ephemeral container stays in the pod spec until the pod is deleted, but it stops when its command ends.
 
-The third way is a debug pod on the node. `kubectl debug node/<node>` starts a pod in the host namespace of the node and mounts the root file system of the node under `/host`. From there you see the host side of every veth pair, the bridge and the routes of the node:
+The third way is a debug pod on the node. `kubectl debug node/<node>` starts a pod on that node in the host network namespace and mounts the root file system of the node under `/host`:
 
 ```sh
-kubectl debug node/<node-name> -it --image=busybox:1.37.0 -- ip addr show
+kubectl get nodes
+kubectl debug node/<NODE_NAME> -it --image=busybox:1.37.0 -- ip addr show
 ```
 
-Here `ip` runs in the host namespace, because the debug pod uses the host network. Use `kubectl get nodes` to find the node name.
+Replace `<NODE_NAME>` with a name from `kubectl get nodes`. This time `ip` shows the node: its own `eth0`, the bridge `cni0`, `flannel.1` and one `veth` interface for each pod on the node.
 
 ## Which namespace am I in
 
-The same command gives different results depending on where it runs. Run `ip -4 addr show` in the `shuttle` pod and on a node and compare. In the pod you see `lo` and `eth0` with the pod address. On the node you see many more interfaces: the node interface, the bridge, the flannel interface and one veth for each pod.
+The same command gives different results depending on where it runs. In the pod, `ip -4 addr show` lists `lo` and `eth0`. On the node, it lists many more interfaces. If an answer looks wrong, first check where you ran the command. A common mistake is to run `ip route` on a node and read the result as if it described the pod.
 
-If the result looks wrong, first check where you are. A common mistake is to run `ip route` on a node and read the output as if it described the pod.
+You now know what the namespace of a pod holds, that the CNI plugin builds it, and three ways to look inside it. What each line of `ip` output means is the next question.
 
 ## Common pitfalls
 
 > [!WARNING]
-> A command that works in one image can be missing in another. Images without a shell or without `ip` fail with a message such as "executable file not found". Do not install tools into a production pod. Use an ephemeral debug container or a node debug pod instead, and remove it when you are done. Also remember that `kubectl debug node` gives a privileged view of the node, so use it only on clusters where you are allowed to.
+> A command that works in one image can be missing in another. Images without a shell or without `ip` fail with a message such as "executable file not found". Do not install tools into a running application pod; use an ephemeral debug container or a node debug pod.
+>
+> `kubectl debug node/...` leaves a pod named `node-debugger-...` behind in the current namespace. Delete it when you are done, because it holds a view of the whole node.
+>
+> All containers of a pod share one network namespace. Two containers in the same pod cannot both listen on the same port.

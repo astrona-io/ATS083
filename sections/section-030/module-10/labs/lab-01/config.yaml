@@ -1,12 +1,13 @@
 # yaml-language-server: $schema=https://cli.astrona.io/schema/lab-config.schema.json
-# Record The Network Settings Of A Pod (LAB). UNTESTED: static checks only. Graded against the live cluster.
+# Repair A Pod Interface From The Node (LAB). Checked by reading, not tested: static checks only.
 apiVersion: astrona.io/v1
 metadata:
   name: ats-083-lab-030-01-01
   docs:
-    prerequisites: prerequisites.md
-    question: question.md
-    solution: solution.md
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
 runtime:
   type: kind
   kind:
@@ -18,37 +19,44 @@ runtime:
       podSubnet: 10.244.0.0/16
 bootstrap:
   init:
-  - name: seed-environment
-    description: "Two-node kind cluster with flannel, plus the `probe` Service, the `shuttle` pod and the `drifter` pod. No evidence ConfigMap exists."
+  - name: seed-lab
+    description: "Two-node kind cluster with flannel, the probe Deployment and Service and the shuttle pod on the worker node. The bootstrap deletes the default route of shuttle and sets the MTU of its eth0 to 1280 from the node."
     type: file
     source: bootstrap/setup.sh
-testing:
-  init:
-  - name: apply-reference-solution
-    description: Apply the reference solution
-    type: file
-    source: solution/apply.sh
-validation:
-  scripts:
-  - name: shuttle-ip-recorded
-    description: "The report holds the live address of the shuttle pod"
-    type: file
-    source: validation/validate-shuttle-ip-recorded.sh
-    hint: "Read the address of eth0 inside the pod or status.podIP of the pod."
-  - name: shuttle-mac-recorded
-    description: "The report holds the live MAC address of eth0 in the shuttle pod"
-    type: file
-    source: validation/validate-shuttle-mac-recorded.sh
-    hint: "Run ip link show eth0 inside the pod, or read /sys/class/net/eth0/address."
-  - name: shuttle-mtu-recorded
-    description: "The report holds the live MTU of eth0 in the shuttle pod"
-    type: file
-    source: validation/validate-shuttle-mtu-recorded.sh
-    hint: "Run ip link show eth0 inside the pod and read the value after mtu."
-  - name: shuttle-gateway-recorded
-    description: "The report holds the live default gateway of the shuttle pod"
-    type: file
-    source: validation/validate-shuttle-gateway-recorded.sh
-    hint: "Run ip route show default inside the pod and read the address after via."
 teardown:
   keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: default-route
+    description: "shuttle has one IPv4 default route via the cni0 address of its node on eth0, and is still the original pod"
+    type: file
+    source: validation/validate-default-route.sh
+    points: 1
+  - name: pod-mtu
+    description: "eth0 in shuttle has the FLANNEL_MTU value of its node"
+    type: file
+    source: validation/validate-pod-mtu.sh
+    points: 1
+  - name: reaches-probe
+    description: "shuttle gets HTTP 200 from the probe Service on port 9898"
+    type: file
+    source: validation/validate-reaches-probe.sh
+    points: 1
+  - name: host-interface
+    description: "ConfigMap shuttle-path names the host end of the veth pair of shuttle"
+    type: file
+    source: validation/validate-host-interface.sh
+    points: 1

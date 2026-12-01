@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
-# Creates the starting state of this environment on the empty kind cluster.
+# Starting state: flannel, the probe Service and the shuttle pod. Then, from
+# the node, the bootstrap removes the default route of shuttle and sets a wrong
+# MTU on its eth0, so shuttle can no longer reach the Service.
 set -euo pipefail
-if [[ "$(kubectl config current-context)" != "kind-astro-ats-083-lab-030-01-01" ]]; then
+context="${ASTRONA_KUBE_CONTEXT:-kind-astro-ats-083-lab-030-01-01}"
+if [[ "$(kubectl config current-context)" != "$context" ]]; then
   printf 'Refusing to operate on another Kubernetes context\n' >&2
   exit 1
 fi
+engine="${ASTRONA_CONTAINER_ENGINE:-podman}"
+cluster="${ASTRONA_KIND_CLUSTER:-astro-ats-083-lab-030-01-01}"
+namespace=starfleet-083-030-01-01
+wrong_mtu=1280
 bootstrap_directory="$(cd "$(dirname "$0")" && pwd)"
 download_checked() {
   local url="$1" checksum="$2" target="$3"
@@ -24,6 +31,30 @@ kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=300s
 kubectl wait --for=condition=Ready nodes --all --timeout=180s
 kubectl -n kube-system rollout status deployment/coredns --timeout=300s
 kubectl apply -f "$bootstrap_directory/manifests/start.yaml"
-kubectl -n starfleet rollout status deployment/probe --timeout=180s
-kubectl -n starfleet wait --for=condition=Ready pod/shuttle --timeout=120s
-kubectl -n outpost wait --for=condition=Ready pod/drifter --timeout=120s
+kubectl -n "$namespace" rollout status deployment/probe --timeout=180s
+kubectl -n "$namespace" wait --for=condition=Ready pod/shuttle --timeout=120s
+
+# Remember the running pod, so the graders can tell a repair from a new pod.
+uid="$(kubectl -n "$namespace" get pod shuttle -o jsonpath='{.metadata.uid}')"
+kubectl annotate namespace "$namespace" "astrona.io/shuttle-uid=$uid" --overwrite
+
+# The control-plane node is tainted, so shuttle runs on the worker node.
+node="$(kubectl -n "$namespace" get pod shuttle -o jsonpath='{.spec.nodeName}')"
+if [[ "$node" != "$cluster-worker" ]]; then
+  printf 'shuttle runs on %s, expected %s\n' "$node" "$cluster-worker" >&2
+  exit 1
+fi
+"$engine" exec "$cluster-worker" bash -c '
+  set -euo pipefail
+  namespace="$1" wrong_mtu="$2"
+  . /run/flannel/subnet.env
+  if [[ "$FLANNEL_MTU" == "$wrong_mtu" ]]; then
+    echo "flannel already uses MTU $wrong_mtu; the lab needs another value" >&2
+    exit 1
+  fi
+  pod_id="$(crictl pods --name "^shuttle\$" --namespace "^$namespace\$" --state ready -q)"
+  container_id="$(crictl ps --pod "$pod_id" --name "^client\$" -q)"
+  pid="$(crictl inspect "$container_id" | jq -r .info.pid)"
+  nsenter -t "$pid" -n ip route del default
+  nsenter -t "$pid" -n ip link set dev eth0 mtu "$wrong_mtu"
+' bash "$namespace" "$wrong_mtu"
