@@ -19,6 +19,8 @@ work_directory="$(mktemp -d)"
 trap 'rm -rf "$work_directory"' EXIT
 kubectl apply -f "$bootstrap_directory/manifests/cni-plugins.yaml"
 kubectl -n kube-system rollout status daemonset/cni-plugins --timeout=300s
+cluster="${ASTRONA_KIND_CLUSTER:-astro-ats-083-lab-020-02-01}"
+engine="${ASTRONA_CONTAINER_ENGINE:-podman}"
 # flannel exits at start when /proc/sys/net/bridge/bridge-nf-call-iptables
 # is missing. The kind nodes share the host kernel and mount /lib/modules,
 # so load the br_netfilter module once from the control-plane node.
@@ -31,8 +33,6 @@ kubectl wait --for=condition=Ready nodes --all --timeout=180s
 kubectl -n kube-system rollout status deployment/coredns --timeout=300s
 kubectl apply -f "$bootstrap_directory/manifests/start.yaml"
 kubectl -n starfleet-083-020-02-01 rollout status deployment/probe --timeout=180s
-cluster="${ASTRONA_KIND_CLUSTER:-astro-ats-083-lab-020-02-01}"
-engine="${ASTRONA_CONTAINER_ENGINE:-podman}"
 worker_cidr="$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].spec.podCIDR}')"
 [[ "$worker_cidr" == *.0/24 ]] || { printf 'Unexpected worker range: %s\n' "$worker_cidr" >&2; exit 1; }
 prefix="${worker_cidr%.0/24}"
