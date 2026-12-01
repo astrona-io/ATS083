@@ -61,7 +61,7 @@ Three operations do not work on one pod. `VERSION` asks the binary which version
 
 ```sh
 NODE="$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')"
-kubectl debug node/"$NODE" -it --image=busybox:1.37 -- chroot /host sh -c 'echo "{\"cniVersion\":\"1.0.0\"}" | CNI_COMMAND=VERSION /opt/cni/bin/bandwidth'
+kubectl debug node/"$NODE" -it --image=busybox:1.37.0 -- chroot /host sh -c 'echo "{\"cniVersion\":\"1.0.0\"}" | CNI_COMMAND=VERSION /opt/cni/bin/bandwidth'
 ```
 
 The output is one JSON object, and its `supportedVersions` list names every version the binary accepts in its input. Delete the `node-debugger` pod when you finish.

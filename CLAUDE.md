@@ -375,6 +375,29 @@ adds Multus v4.3.2. Example workloads use `ghcr.io/stefanprodan/podinfo:6.15.0`
 NetworkPolicy, so no lab depends on it. The environment files are edited
 directly; there is no generator in the repository.
 
+Every lab and playground `config.yaml` lists `runtime.kind.preloadImages`, so
+kind loads each image into the nodes before the bootstrap runs and no start
+waits on (or is rate-limited by) a registry pull. List every image the
+environment, its reference solution and its pages pull, written exactly as the
+pod asks for it (same registry path and tag), because a different spelling or
+tag is pulled again:
+
+- in every environment: `ghcr.io/flannel-io/flannel:v0.28.11` and
+  `ghcr.io/flannel-io/flannel-cni-plugin:v1.10.0-flannel1` (the images in the
+  pinned `kube-flannel.yml`, also where installing flannel is the task),
+  `registry.k8s.io/pause:3.10` and `curlimages/curl:8.22.0` (the `cni-plugins`
+  DaemonSet);
+- where the environment or its pages use them:
+  `ghcr.io/stefanprodan/podinfo:6.15.0`, `busybox:1.37.0` (the only busybox
+  tag the pages use) and `nicolaka/netshoot:v0.14`;
+- in section 050: `ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.2`. The
+  upstream `multus-daemonset.yml` asks for `multus-cni:snapshot`, and the
+  bootstrap rewrites it to `v4.3.2` with `sed` before applying, so the
+  preloaded tag matches.
+
+When you add an image to a manifest, script or page, or bump a version, update
+the preload list of every environment that uses it in the same change.
+
 The domain needs no web-based interface: every task here is done in the
 terminal with `kubectl`, `ip`, `iptables`, `nft` and `tcpdump`. Web UIs
 (Hubble UI, Grafana and the like) belong to the CKNE observability domain.

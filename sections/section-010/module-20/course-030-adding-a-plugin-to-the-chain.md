@@ -96,7 +96,7 @@ The restart replaces one flannel pod at a time. Pods that already run keep their
 
 ```sh
 for node in $(kubectl get nodes -o jsonpath='{.items[*].metadata.name}'); do
-  kubectl debug node/$node -it --image=busybox:1.37 -- cat /host/etc/cni/net.d/10-flannel.conflist
+  kubectl debug node/$node -it --image=busybox:1.37.0 -- cat /host/etc/cni/net.d/10-flannel.conflist
 done
 ```
 
@@ -131,7 +131,7 @@ Then look at the queues on the node that runs it. A queuing discipline (qdisc) i
 
 ```sh
 NODE=$(kubectl get pod tender -o jsonpath='{.spec.nodeName}')
-kubectl debug node/$NODE -it --image=busybox:1.37 -- chroot /host tc qdisc show
+kubectl debug node/$NODE -it --image=busybox:1.37.0 -- chroot /host tc qdisc show
 ```
 
 The output lists the qdiscs of every interface on the node. Look for the lines with `tbf` and the rate you set. A pod without the annotations gets no `tbf` qdisc, even though the plugin is in its chain, because the plugin gets no limits for it.

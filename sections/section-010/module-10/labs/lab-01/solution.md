@@ -18,7 +18,7 @@ Open a shell on the worker node to look at the directory. `kubectl debug node/..
 
 ```sh
 WORKER=$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].metadata.name}')
-kubectl debug node/$WORKER -it --image=busybox:1.37 -- chroot /host
+kubectl debug node/$WORKER -it --image=busybox:1.37.0 -- chroot /host
 ```
 
 Inside the node shell, list the directory and read both files:

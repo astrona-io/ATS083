@@ -86,7 +86,7 @@ Then check the file on each node. The `kubectl debug node/...` pod mounts the no
 
 ```sh
 for node in $(kubectl get nodes -o jsonpath='{.items[*].metadata.name}'); do
-  kubectl debug node/$node -it --image=busybox:1.37 -- cat /host/etc/cni/net.d/10-flannel.conflist
+  kubectl debug node/$node -it --image=busybox:1.37.0 -- cat /host/etc/cni/net.d/10-flannel.conflist
 done
 ```
 
@@ -135,7 +135,7 @@ The `bandwidth` plugin puts a token bucket filter (`tbf`) queue discipline on th
 
 ```sh
 NODE=$(kubectl -n starfleet-083-010-02-02 get pod tender -o jsonpath='{.spec.nodeName}')
-kubectl debug node/$NODE -it --image=busybox:1.37 -- chroot /host tc qdisc show
+kubectl debug node/$NODE -it --image=busybox:1.37.0 -- chroot /host tc qdisc show
 ```
 
 The output must contain lines with `tbf`. If it has none, `tender` started before the new list reached its node: delete the pod and apply `pod-tender.yaml` again.

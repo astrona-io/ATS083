@@ -86,7 +86,7 @@ You can open a shell with the node file system with `kubectl debug`. It starts a
 
 ```sh
 NODE="$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')"
-kubectl debug node/"$NODE" -it --image=busybox:1.37 -- ls /host/etc/cni/net.d /host/opt/cni/bin
+kubectl debug node/"$NODE" -it --image=busybox:1.37.0 -- ls /host/etc/cni/net.d /host/opt/cni/bin
 ```
 
 The first directory listing includes `10-flannel.conflist`. The second listing includes `flannel`, `bridge`, `host-local`, `loopback` and `portmap`, among others. The debug pod stays in the cluster after the command ends, as a pod in the `default` namespace with a name that starts with `node-debugger`. Delete it when you finish.

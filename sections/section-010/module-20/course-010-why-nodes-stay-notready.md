@@ -79,7 +79,7 @@ A pod can tolerate the taint and then reach a node. If that pod does not use `ho
 The node already has the plugin binaries. Read the binary directory and the configuration directory through a debug pod.
 
 ```sh
-kubectl debug node/"$NODE" -it --image=busybox:1.37 -- ls /host/opt/cni/bin /host/etc/cni/net.d
+kubectl debug node/"$NODE" -it --image=busybox:1.37.0 -- ls /host/opt/cni/bin /host/etc/cni/net.d
 ```
 
 The binary directory lists the reference plugins, including `bridge`, `host-local`, `loopback` and `portmap`. The configuration directory is empty. The binaries are present, but the runtime has nothing that tells it which plugin to run, so the network stays not ready. The fix is therefore a configuration file, plus the plugin binary that the file names.

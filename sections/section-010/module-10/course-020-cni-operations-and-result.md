@@ -76,7 +76,7 @@ The `flannel` binary is a small plugin that delegates. When it gets an `ADD`, it
 
 ```sh
 NODE="$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')"
-kubectl debug node/"$NODE" -it --image=busybox:1.37 -- cat /host/run/flannel/subnet.env
+kubectl debug node/"$NODE" -it --image=busybox:1.37.0 -- cat /host/run/flannel/subnet.env
 ```
 
 The file has the variables `FLANNEL_NETWORK`, `FLANNEL_SUBNET`, `FLANNEL_MTU` and `FLANNEL_IPMASQ`. `FLANNEL_NETWORK` is the cluster-wide pod network, `10.244.0.0/16` in this cluster. `FLANNEL_SUBNET` is the range of the node, a `/24` taken from that network. The values for your node are in the output.

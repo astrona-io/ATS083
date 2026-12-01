@@ -15,7 +15,7 @@ The control-plane node is `NotReady`. The worker node is `Ready`, because the co
 
 ```sh
 WORKER=$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].metadata.name}')
-kubectl debug node/$WORKER -it --image=busybox:1.37 -- chroot /host
+kubectl debug node/$WORKER -it --image=busybox:1.37.0 -- chroot /host
 ```
 
 Inside the node shell, run `ls -1 /etc/cni/net.d` and `cat /etc/cni/net.d/05-old-net.conflist`. The file calls the plugin `calico`, and `/opt/cni/bin` has no such binary. Leave the shell open for Step 3.
@@ -164,7 +164,7 @@ The pod address must be inside the worker node's `podCIDR`.
 The `bandwidth` plugin puts a token bucket filter (`tbf`) queue on the host side of the pod's interface. A token bucket filter sends packets only as fast as the set rate allows:
 
 ```sh
-kubectl debug node/$WORKER -it --image=busybox:1.37 -- chroot /host tc qdisc show
+kubectl debug node/$WORKER -it --image=busybox:1.37.0 -- chroot /host tc qdisc show
 ```
 
 The output must contain a line with `tbf`. If it has none, `probe` started before the new list reached the worker node: delete the pod and apply `pod-probe.yaml` again.

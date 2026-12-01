@@ -22,7 +22,7 @@ export KUBECONFIG="$(astrona kubeconfig ats-083-playground-010-01)"
 
 - Print the key `cni-conf.json` of the ConfigMap `kube-flannel-cfg` and name the network and the two plugins.
 - Print the init containers of the DaemonSet `kube-flannel-ds` and find the path of the file that `install-cni` writes.
-- Open a debug shell on a node with `kubectl debug node/<node> -it --image=busybox:1.37` and list `/host/etc/cni/net.d` and `/host/opt/cni/bin`.
+- Open a debug shell on a node with `kubectl debug node/<node> -it --image=busybox:1.37.0` and list `/host/etc/cni/net.d` and `/host/opt/cni/bin`.
 - Read `/host/run/flannel/subnet.env` on both nodes and compare the `FLANNEL_SUBNET` values.
 - Run `ip addr show eth0` and `ip route` in the `shuttle` pod and match the address to the range of its node.
 - Delete the pods that `kubectl debug` created when you finish.
