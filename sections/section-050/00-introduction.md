@@ -1,30 +1,28 @@
----
-draft: true
-exam_objectives:
-- Configuring Multi-interface Pods
----
 # Configuring Multi-interface Pods
 
-This section explains how a pod gets more than one network interface. Multus is a CNI plugin that calls other CNI plugins. It creates the default interface with the cluster network plugin and the extra interfaces from NetworkAttachmentDefinition objects that the pod names in an annotation.
+A normal pod has one network interface, `eth0`, on the cluster pod network. Some workloads need more: a router that sits between two networks, a storage client that keeps its traffic off the pod network, or an application that must reach a fixed address range in the data centre. Kubernetes has no field for a second interface.
 
-Each module has a landing page, two reading parts and a summary. The readings use a private playground for hands-on steps. Each module has one graded lab, and the section ends with a capstone lab and a knowledge check.
+Multus is a Container Network Interface (CNI) plugin that fills this gap. The container runtime calls Multus, and Multus calls other CNI plugins in turn: first the cluster network plugin for `eth0`, then one plugin for each extra network that the pod asks for in an annotation. Each extra network is described in a NetworkAttachmentDefinition object.
 
-## Modules
+An extra interface depends on one more object, one more plugin and one more annotation, so it fails in more ways than the default network. In this section, you learn how to build these attachments and how to find out why one fails.
 
-**Multus And Network Attachment Definitions**
+## What you will learn
 
-- Explain how Multus calls the default network and the additional networks.
-- Write a NetworkAttachmentDefinition with the bridge and host-local plugins.
-- Attach a pod with the networks annotation, including namespace and interface name.
-- Read the interfaces and the network status of a pod.
+- **Multus And Network Attachment Definitions.** How Multus sits in front of the cluster network plugin, how a NetworkAttachmentDefinition describes a network, how a pod asks for it, and how Multus reports the result. You also choose between the `bridge`, `macvlan`, `ipvlan` and `host-device` plugins, and give a pod a fixed address and MAC address.
+- **Troubleshooting Secondary Interfaces.** How to read the events of a pod that never starts, check the causes in a fixed order, repair the definition or the pod, and prove that the pod got what it asked for.
 
-**Troubleshooting Secondary Interfaces**
+## How this section works
 
-- Recognise a pod that waits for a failed attachment.
-- Read the events to find the failing step.
-- Repair a missing definition, a wrong namespace or a wrong plugin type.
-- Check the result inside the pod and confirm that the default network works.
+Each module has its own playground: a private `kind` cluster that runs Kubernetes v1.35 with flannel as the default network and Multus v4.3.1. Start it from the first page of the module and keep it running while you read, because every page has commands to try.
 
-## Labs and quiz
+When a page teaches a skill you can be graded on, a lab comes right after it. A lab gives you a short task in a fresh cluster and checks your result. The section ends with a capstone lab and a knowledge check.
 
-The labs are marked UNTESTED: they passed static checks and have not been run. The capstone lab combines the skills of the section. The quiz has single-choice questions and a pass score of 70 percent.
+## By the end of this section
+
+You will be able to:
+
+- explain how Multus calls the default network and each additional network, and which file on the node makes that happen;
+- write a NetworkAttachmentDefinition and attach a pod to it with the text or the JSON form of the networks annotation;
+- choose a plugin and an IPAM plugin that fit the network you need, and set a fixed address and MAC address from the annotation;
+- read the `network-status` annotation and the interfaces inside a pod;
+- find and repair a missing definition, a wrong namespace, a wrong plugin type and invalid JSON.

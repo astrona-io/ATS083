@@ -1,26 +1,11 @@
 #!/usr/bin/env bash
-# Reference solution. Run only by `astrona test`.
 set -euo pipefail
-kubectl apply -f - <<'YAML'
-apiVersion: k8s.cni.cncf.io/v1
-kind: NetworkAttachmentDefinition
-metadata:
-  name: side-net
-  namespace: starfleet
-spec:
-  config: '{"cniVersion": "1.0.0", "type": "bridge", "bridge": "side0", "ipam": {"type": "host-local", "subnet": "192.168.50.0/24"}}'
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: tender
-  namespace: starfleet
-  annotations:
-    k8s.v1.cni.cncf.io/networks: side-net
-spec:
-  containers:
-  - name: client
-    image: curlimages/curl:8.22.0
-    command: ["sh", "-c", "while true; do sleep 30; done"]
-YAML
-kubectl -n starfleet wait --for=condition=Ready pod/tender --timeout=180s
+context="${ASTRONA_KUBE_CONTEXT:-kind-astro-ats-083-lab-050-01-01}"
+if [[ "$(kubectl config current-context)" != "$context" ]]; then
+  printf 'Refusing to operate on another Kubernetes context\n' >&2
+  exit 1
+fi
+solution_directory="$(cd "$(dirname "$0")" && pwd)"
+kubectl apply -f "$solution_directory/networkattachmentdefinition-side-net.yaml"
+kubectl apply -f "$solution_directory/pod-tender.yaml"
+kubectl -n starfleet-083-050-01-01 wait --for=condition=Ready pod/tender --timeout=180s

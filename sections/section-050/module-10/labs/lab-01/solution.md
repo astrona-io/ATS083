@@ -1,72 +1,95 @@
----
-draft: true
-exam_objectives:
-- Configuring Multi-interface Pods
----
-# Attach A Second Interface To A Pod: Solution
+# Attach A Second Interface To A Pod — Solution
 
-Connect to the cluster first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
+You solve this lab with one NetworkAttachmentDefinition and one pod. Keep `astrona submit --watch` running in a second terminal: it grades the lab again and again while you work and records nothing. Each check below turns green as you finish its task.
 
-```sh
-export KUBECONFIG="$(astrona kubeconfig ats-083-lab-050-01-01)"
-```
+## Step 1: look at the starting state
 
-## Step 1: Check that Multus is installed
+Check that Multus runs on both nodes, that its custom resource exists, and that the namespace is empty:
 
 ```sh
-kubectl get crd network-attachment-definitions.k8s.cni.cncf.io
 kubectl -n kube-system get daemonset kube-multus-ds
+kubectl get crd network-attachment-definitions.k8s.cni.cncf.io
+kubectl -n starfleet-083-050-01-01 get network-attachment-definitions,pods
 ```
 
-## Step 2: Create the definition
+The DaemonSet has one ready pod on each node, and the namespace has no objects yet.
 
-The CNI configuration is a JSON string in `spec.config`.
+## Step 2: describe the network (check `side-net-defined`)
 
-```sh
-kubectl apply -f - <<'YAML'
+A NetworkAttachmentDefinition holds a CNI configuration as a JSON string in `spec.config`. Multus passes that JSON to the plugin named in `type`. Here the `bridge` plugin creates the Linux bridge `side0` on the node, and the `host-local` IPAM plugin hands out addresses only between `rangeStart` and `rangeEnd`.
+
+Save this as `networkattachmentdefinition-side-net.yaml`:
+
+```yaml
 apiVersion: k8s.cni.cncf.io/v1
 kind: NetworkAttachmentDefinition
 metadata:
   name: side-net
-  namespace: starfleet
+  namespace: starfleet-083-050-01-01
 spec:
-  config: '{"cniVersion": "1.0.0", "type": "bridge", "bridge": "side0", "ipam": {"type": "host-local", "subnet": "192.168.50.0/24"}}'
-YAML
+  config: '{"cniVersion": "1.0.0", "name": "side-net", "type": "bridge", "bridge": "side0", "ipam": {"type": "host-local", "subnet": "192.168.50.0/24", "rangeStart": "192.168.50.10", "rangeEnd": "192.168.50.50"}}'
 ```
 
-## Step 3: Create the pod
-
-The annotation names the definition. It is read when the pod starts.
+Apply it:
 
 ```sh
-kubectl apply -f - <<'YAML'
+kubectl apply -f networkattachmentdefinition-side-net.yaml
+```
+
+## Step 3: create the pod with the annotation (check `tender-attached`)
+
+The pod asks for the network with the annotation `k8s.v1.cni.cncf.io/networks`. The text form `side-net@data0` means "the definition `side-net` in the pod's own namespace, with the interface name `data0`". Without `@data0`, Multus would call the interface `net1`.
+
+Save this as `pod-tender.yaml`:
+
+```yaml
 apiVersion: v1
 kind: Pod
 metadata:
   name: tender
-  namespace: starfleet
+  namespace: starfleet-083-050-01-01
   annotations:
-    k8s.v1.cni.cncf.io/networks: side-net
+    k8s.v1.cni.cncf.io/networks: side-net@data0
 spec:
   containers:
   - name: client
     image: curlimages/curl:8.22.0
     command: ["sh", "-c", "while true; do sleep 30; done"]
-YAML
-kubectl -n starfleet wait --for=condition=Ready pod/tender --timeout=180s
 ```
 
-## Step 4: Check the interfaces
+Apply it and wait until the pod is ready:
 
 ```sh
-kubectl -n starfleet exec tender -- ip -4 addr
+kubectl apply -f pod-tender.yaml
+kubectl -n starfleet-083-050-01-01 wait --for=condition=Ready pod/tender --timeout=180s
 ```
 
-Find `eth0` with an address from `10.244.0.0/16` and `net1` with an address from `192.168.50.0/24`.
+## Step 4: check both interfaces (check `data0-address`)
 
-Submit with `astrona submit -c sections/section-050/module-10/labs/lab-01`. When you finish, remove the environment with `astrona destroy ats-083-lab-050-01-01`.
+Multus called flannel first for `eth0` and then the `bridge` plugin for `data0`. List the IPv4 addresses inside the pod:
+
+```sh
+kubectl -n starfleet-083-050-01-01 exec tender -- ip -4 addr show dev eth0
+kubectl -n starfleet-083-050-01-01 exec tender -- ip -4 addr show dev data0
+```
+
+`eth0` must show an address from `10.244.0.0/16`, and `data0` an address from `192.168.50.10` to `192.168.50.50`. Then read the status that Multus wrote back on the pod:
+
+```sh
+kubectl -n starfleet-083-050-01-01 get pod tender -o jsonpath="{.metadata.annotations['k8s\.v1\.cni\.cncf\.io/network-status']}"
+```
+
+The JSON list has one entry for the default network and one entry with `"interface": "data0"` and the same address.
+
+## Step 5: submit
+
+When `astrona submit --watch` shows every check passing, stop it and run `astrona submit`. This grades the lab for real, ends the attempt and removes the lab.
 
 ## Common pitfalls
 
 > [!WARNING]
-> If you create the pod before the definition exists, the pod stays in `ContainerCreating`. Create the definition first, or delete the pod and create it again. A mistake in the JSON string, such as a missing quote, also keeps the pod from starting, so read the events with `kubectl -n starfleet describe pod tender` if it does not become Ready.
+> Multus reads the annotation only when it builds the pod's network. If you create `tender` first, or with a wrong annotation, editing the annotation later changes nothing: delete the pod and create it again.
+>
+> Keep the JSON in `spec.config` valid. A trailing comma or a missing quote is accepted by the API server, but the pod then stays in `ContainerCreating`.
+>
+> `host-local` needs `subnet`; `rangeStart` and `rangeEnd` only narrow it. An address outside `192.168.50.10` to `192.168.50.50` fails the check even when it is inside the subnet.

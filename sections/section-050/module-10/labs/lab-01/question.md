@@ -1,22 +1,9 @@
----
-draft: true
-exam_objectives:
-- Configuring Multi-interface Pods
----
 # Attach A Second Interface To A Pod
 
-Solve this question on: `terminal`
+The cluster runs flannel as its default network and Multus. In namespace `starfleet-083-050-01-01`, a new pod needs a second interface on a node-local bridge network.
 
-A cluster uses flannel as its default network and has Multus installed. The platform team wants a pod with a second interface on a separate network. The network does not exist yet.
+1. Create the NetworkAttachmentDefinition `side-net` with the `bridge` plugin, bridge name `side0`, and `host-local` IPAM with subnet `192.168.50.0/24`, `rangeStart` `192.168.50.10` and `rangeEnd` `192.168.50.50`.
+2. Create the pod `tender` (image `curlimages/curl:8.22.0`, command `sh -c "while true; do sleep 30; done"`) that asks for `side-net` with the interface name `data0`.
+3. `tender` must run with `data0` holding an address from that range, while `eth0` keeps its pod network address.
 
-Connect to the cluster first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
-
-```sh
-export KUBECONFIG="$(astrona kubeconfig ats-083-lab-050-01-01)"
-```
-
-1. In the namespace `starfleet`, create a NetworkAttachmentDefinition named `side-net`. It must use the `bridge` plugin with a bridge named `side0` and the `host-local` IPAM plugin with the range `192.168.50.0/24`.
-2. In the namespace `starfleet`, create the Pod `tender` with the image `curlimages/curl:8.22.0` and the command `sh -c "while true; do sleep 30; done"`. Attach it to `side-net` with the networks annotation.
-3. Wait until `tender` is Running.
-
-The grader reads the live definition and runs `ip` inside the pod. Do not change any other object.
+Do not change flannel, Multus or the files on the nodes.

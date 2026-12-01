@@ -1,8 +1,3 @@
----
-draft: true
-exam_objectives:
-- Configuring Multi-interface Pods
----
 # How Multus Adds Interfaces
 
 The CNI contract says that the container runtime reads one configuration file for a node and calls the plugin it names. That plugin, or the chain of plugins in a conflist, builds the network of a pod. The result is one pod network with one main interface. Kubernetes has no field in the pod specification for a second network. Multus solves this without changing Kubernetes: it is itself a CNI plugin, and its job is to call other CNI plugins.
@@ -26,22 +21,19 @@ In the automatic mode that the playground uses, the installer reads the cluster 
 
 The Multus binary is copied to `/opt/cni/bin` on the node. The other plugins that Multus calls, such as `bridge` and `host-local`, must be in the same directory.
 
-```mermaid
-flowchart TB
-    A["Container runtime calls CNI ADD"]
-    B["Multus binary"]
-    C["Read pod annotations from the API"]
-    D["Delegate 1: flannel creates eth0"]
-    E["Delegate 2: bridge creates net1"]
-    F["Result returned to the runtime"]
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-    E --> F
-```
+![Diagram: the runtime calls Multus through the 00- file, Multus reads the pod and its NetworkAttachmentDefinitions from the API, calls flannel for eth0 and then the bridge plugin for net1](images/multus-delegates.svg)
 
-The diagram shows that the whole sequence happens inside one CNI call. The pod sandbox is ready only when every delegate has succeeded. If one delegate fails, the whole call fails and the pod stays in `ContainerCreating`.
+The whole sequence happens inside one CNI call. The pod sandbox is ready only when every delegate has succeeded. If one delegate fails, the whole call fails and the pod stays in `ContainerCreating`.
+
+## Which network is the default
+
+Multus calls the default network first for every pod. In the automatic mode, the installer picks it for you: it takes the first other CNI file in `/etc/cni/net.d`, in sorted order, and writes that configuration into the Multus file as the first delegate. In the playground this is the flannel conflist, so flannel builds `eth0`.
+
+When you write the Multus configuration yourself, the field `clusterNetwork` names the default network, either by the path of a CNI file or by the name of a NetworkAttachmentDefinition. The field `defaultNetworks` adds networks that every pod gets after the default one, without an annotation. A NetworkAttachmentDefinition named in `clusterNetwork` or `defaultNetworks` is looked up in the namespace that `multusNamespace` names, which is `kube-system` unless you change it.
+
+A pod can replace its own default network with the annotation `v1.multus-cni.io/default-network`, whose value names a NetworkAttachmentDefinition. Use this only when a whole workload must live on another network, because Services and DNS then no longer reach the pod through the cluster network.
+
+Two more settings change how Multus finds definitions. With `namespaceIsolation` set to `true`, a pod can use only definitions from its own namespace, plus those in the namespaces listed in `globalNamespaces`. Multus also waits for the default network to be ready before it handles a pod when `readinessindicatorfile` names a file that the cluster network plugin writes.
 
 ## What each additional network is
 
@@ -53,18 +45,16 @@ Kubernetes Services do not use the additional interface. The Service address wor
 
 ## Look at the node on the playground
 
-<!-- astrona:playground:renew -->
-
 List the DaemonSet that installs Multus and see that it runs on both nodes:
 
 ```sh
 kubectl -n kube-system get daemonset kube-multus-ds
 ```
 
-Start a debug pod on a node and list the files in the CNI configuration directory. Replace `NODE` with a name from `kubectl get nodes`.
+Start a debug pod on a node and list the files in the CNI configuration directory. Replace `<NODE>` with a name from `kubectl get nodes`.
 
 ```sh
-kubectl debug node/NODE -it --image=busybox:1.37.0 -- ls /host/etc/cni/net.d
+kubectl debug node/<NODE> -it --image=busybox:1.37.0 -- ls /host/etc/cni/net.d
 ```
 
 Find the file with the prefix `00-` and the flannel file next to it. The first file in the sorted list is the one that the runtime uses.
@@ -72,7 +62,7 @@ Find the file with the prefix `00-` and the flannel file next to it. The first f
 List the plugins that Multus can call:
 
 ```sh
-kubectl debug node/NODE -it --image=busybox:1.37.0 -- ls /host/opt/cni/bin
+kubectl debug node/<NODE> -it --image=busybox:1.37.0 -- ls /host/opt/cni/bin
 ```
 
 The list holds `multus` next to `bridge`, `host-local` and the other plugins that the playground installed.
@@ -90,4 +80,7 @@ The pod keeps its default route on `eth0`. Additional interfaces get a route onl
 ## Common pitfalls
 
 > [!WARNING]
-> Do not delete or edit the `00-` file on a node by hand. The Multus DaemonSet writes it, and removing it makes the runtime call flannel directly, so pods lose the additional interfaces without any error. Also remember that the first interface of every pod comes from the default network. If `eth0` is broken, the fault is in the cluster network plugin and not in the additional attachments.
+> - **Editing the `00-` file by hand.** The Multus DaemonSet writes it. If you remove it, the runtime calls flannel directly, and pods lose their extra interfaces without any error.
+> - **Blaming the attachment for a broken `eth0`.** The first interface of every pod comes from the default network. If `eth0` is broken, look at the cluster network plugin, not at the NetworkAttachmentDefinitions.
+> - **Expecting a bridge network to cross nodes.** The `bridge` plugin builds a bridge on each node. Pods on different nodes are not connected through it.
+> - **Forgetting the plugin binary.** Every plugin that a definition names must be in `/opt/cni/bin` on every node that can run the pod.

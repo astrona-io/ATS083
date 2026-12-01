@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: marker
+  namespace: starfleet-083-050-01-02
+  annotations:
+    k8s.v1.cni.cncf.io/networks: '[{"name": "static-net", "ips": ["192.168.100.21/24"], "mac": "02:00:00:00:01:21"}]'
+spec:
+  containers:
+  - name: client
+    image: curlimages/curl:8.22.0
+    command: ["sh", "-c", "while true; do sleep 30; done"]

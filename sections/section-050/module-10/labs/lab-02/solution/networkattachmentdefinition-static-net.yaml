@@ -1,0 +1,7 @@
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: static-net
+  namespace: starfleet-083-050-01-02
+spec:
+  config: '{"cniVersion": "1.0.0", "name": "static-net", "plugins": [{"type": "macvlan", "master": "eth0", "mode": "bridge", "capabilities": {"ips": true}, "ipam": {"type": "static"}}, {"type": "tuning", "capabilities": {"mac": true}}]}'

@@ -1,41 +1,40 @@
----
-draft: true
-exam_objectives:
-- Configuring Multi-interface Pods
----
 # Multus And Network Attachment Definitions
 
-A normal pod has one network interface, `eth0`, which connects it to the cluster pod network. Some workloads need more than one network: a separate network for storage traffic, a separate network for a router function, or a network that reaches a different address range. Kubernetes itself has no field for a second pod interface. The CNI plugin Multus adds this ability.
+A normal pod has one network interface, `eth0`, which connects it to the cluster pod network. Some workloads need a second one: a separate network for storage traffic, a leg on another network for a router function, or a fixed address in a range that the data centre already uses. Kubernetes has no field in the pod specification for this.
 
-In this module you learn how Multus works together with the main network plugin, how an extra network is described in a NetworkAttachmentDefinition object, and how a pod asks for the extra network with an annotation.
+Multus adds it without changing Kubernetes. Multus is itself a Container Network Interface (CNI) plugin. The container runtime calls it instead of the cluster network plugin, and Multus then calls the cluster network plugin for `eth0` and one more plugin for every extra network that the pod asks for.
 
-The module has two parts. The first part explains the call path: how Multus sits between the container runtime and the other CNI plugins and why the first interface is still created by the cluster network plugin. The second part covers the NetworkAttachmentDefinition object, the annotation syntax and the network status that Multus writes back.
+## What you will learn
 
-## Learning objectives
+After this module, you can:
 
-After this module you can:
+- explain how Multus calls the default network first and the additional networks after it;
+- find the Multus file on a node and tell which plugin is the default network;
+- write a NetworkAttachmentDefinition and attach a pod to it with the text or the JSON form of the networks annotation;
+- choose between the `bridge`, `macvlan`, `ipvlan` and `host-device` plugins, and between `host-local`, `static` and a cluster-wide IPAM plugin;
+- set a fixed address and MAC address for one pod from its annotation;
+- read the interfaces of a pod and the `network-status` annotation that Multus writes back.
 
-- Explain why a pod normally has one interface and how Multus adds more.
-- Name the roles of the default network and of the additional networks.
-- Write a NetworkAttachmentDefinition with the `bridge` plugin and the `host-local` IPAM plugin.
-- Attach a pod to one or more networks with the annotation `k8s.v1.cni.cncf.io/networks`.
-- Choose the namespace and the interface name of an attachment.
-- Read the interfaces of a pod and the status annotation that Multus writes.
+## How the module is laid out
+
+You start with **How Multus Adds Interfaces**, which follows one CNI call from the runtime through Multus to the plugins it calls. **Network Attachment Definitions And Annotations** shows the object that describes a network, the annotation that asks for it, and the status that Multus writes back. A lab follows, in which you attach a second interface to a pod. **Secondary Plugins And Address Plans** compares the plugins that build an extra interface and the ways to give it an address. A second lab follows, in which you give pods fixed addresses and a fixed MAC address.
 
 ## Before you start
 
-You need to know pods, annotations and namespaces, and to know that the container runtime calls a CNI plugin when a pod starts.
+You should know pods, annotations and namespaces, and know that the container runtime calls a CNI plugin when a pod starts. You should be able to use `kubectl get`, `kubectl apply` and `kubectl exec`.
 
-Your playground is a two-node kind cluster running Kubernetes 1.35 with flannel v0.28.10 as the default network and Multus v4.3.1.
+## Your playground
+
+Your playground is a two-node `kind` cluster that runs Kubernetes v1.35 with flannel v0.28.10 as the default network and Multus v4.3.1. The cluster already runs these workloads:
 
 | Namespace | Object | What it is |
 | --- | --- | --- |
 | `starfleet` | Deployment `probe` and Service `probe` | A small HTTP server on port 9898 |
 | `starfleet` | Pod `shuttle` | A client pod with `curl` |
-| `starfleet` | NetworkAttachmentDefinition `side-net` | A bridge network on 192.168.50.0/24 |
+| `starfleet` | NetworkAttachmentDefinition `side-net` | A bridge network on `192.168.50.0/24` |
 | `starfleet` | Pod `tender` | A client pod with a second interface on `side-net` |
 | `outpost` | Pod `drifter` | A client pod with `curl` in another namespace |
 
-`kubectl` already points at the playground cluster. Launch the playground now and keep it running while you read the parts:
+`kubectl` already points at the playground cluster. Start your playground now and keep it running while you read:
 
 <!-- astrona:playground -->

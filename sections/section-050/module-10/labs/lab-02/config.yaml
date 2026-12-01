@@ -1,0 +1,54 @@
+apiVersion: astrona.io/v1
+metadata:
+  name: ats-083-lab-050-01-02
+  docs:
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
+runtime:
+  type: kind
+  kind:
+    image: kindest/node:v1.35.0@sha256:452d707d4862f52530247495d180205e029056831160e22870e37e3f6c1ac31f
+    nodes:
+      workers: 1
+    networking:
+      disableDefaultCNI: true
+      podSubnet: 10.244.0.0/16
+bootstrap:
+  init:
+  - name: seed-lab
+    type: file
+    source: bootstrap/setup.sh
+teardown:
+  keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: static-net-defined
+    description: The NetworkAttachmentDefinition static-net is a configuration list with macvlan on eth0 in bridge mode, static IPAM and the ips capability, then tuning with the mac capability
+    type: file
+    source: validation/validate-static-net-defined.sh
+    points: 1
+  - name: beacon-address
+    description: The pod beacon runs and its static-net interface net1 holds exactly 192.168.100.20/24 from its annotation
+    type: file
+    source: validation/validate-beacon-address.sh
+    points: 1
+  - name: marker-mac
+    description: The pod marker runs and its net1 holds 192.168.100.21/24 and the MAC address 02:00:00:00:01:21 from its annotation
+    type: file
+    source: validation/validate-marker-mac.sh
+    points: 1

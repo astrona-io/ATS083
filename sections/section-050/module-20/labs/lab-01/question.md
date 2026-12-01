@@ -1,25 +1,10 @@
----
-draft: true
-exam_objectives:
-- Configuring Multi-interface Pods
----
-# Repair A Pod With A Failed Attachment
+# Repair Pods With Failed Attachments
 
-Solve this question on: `terminal`
+Three pods that ask Multus for a second network never start, while the default network works. Find why each attachment fails and repair it.
 
-A cluster uses flannel as its default network and has Multus installed. Two pods cannot start: the Pod `ferry` in the namespace `outpost` and the Pod `cutter` in the namespace `starfleet`. Both pods ask for a second interface. Find out why they stay in `ContainerCreating` and repair them.
+1. The pod `ferry` in namespace `outpost-083-050-02-01` must run with a second interface on `side-net` (bridge `side0`, `192.168.60.0/24`), which today exists only in `starfleet-083-050-02-01`.
+2. The NetworkAttachmentDefinition `dock-net` in `starfleet-083-050-02-01` must use the `bridge` plugin with bridge `dock0` and `host-local` addresses from `192.168.70.0/24`.
+3. The pod `cutter` in `starfleet-083-050-02-01` must run with a `dock-net` address.
+4. The NetworkAttachmentDefinition `wharf-net` must describe bridge `wharf0` with `192.168.75.0/24`, and the pod `skiff` must run with an address from it.
 
-Connect to the cluster first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
-
-```sh
-export KUBECONFIG="$(astrona kubeconfig ats-083-lab-050-02-01)"
-```
-
-The result must be:
-
-1. `ferry` runs in `outpost` and has the interface `net1` with an address from `192.168.60.0/24`.
-2. The NetworkAttachmentDefinition `dock-net` in `starfleet` uses the `bridge` plugin.
-3. `cutter` runs in `starfleet` and has the interface `net1` with an address from `192.168.70.0/24`.
-4. The pod `shuttle` still reaches the Service `probe` over the default network.
-
-You may delete and create the two pods again. Do not change flannel, Multus or the files on the nodes.
+Keep the pod names, namespaces and network names. `shuttle` must still reach `probe` on port `9898`. Do not change flannel, Multus or the files on the nodes.

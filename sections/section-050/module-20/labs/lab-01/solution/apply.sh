@@ -1,51 +1,18 @@
 #!/usr/bin/env bash
-# Reference solution. Run only by `astrona test`.
 set -euo pipefail
-kubectl apply -f - <<'YAML'
-apiVersion: k8s.cni.cncf.io/v1
-kind: NetworkAttachmentDefinition
-metadata:
-  name: side-net
-  namespace: outpost
-spec:
-  config: '{"cniVersion": "1.0.0", "type": "bridge", "bridge": "side0", "ipam": {"type": "host-local", "subnet": "192.168.60.0/24"}}'
----
-apiVersion: k8s.cni.cncf.io/v1
-kind: NetworkAttachmentDefinition
-metadata:
-  name: dock-net
-  namespace: starfleet
-spec:
-  config: '{"cniVersion": "1.0.0", "type": "bridge", "bridge": "dock0", "ipam": {"type": "host-local", "subnet": "192.168.70.0/24"}}'
-YAML
-kubectl -n outpost delete pod ferry --wait=true
-kubectl -n starfleet delete pod cutter --wait=true
-kubectl apply -f - <<'YAML'
-apiVersion: v1
-kind: Pod
-metadata:
-  name: ferry
-  namespace: outpost
-  annotations:
-    k8s.v1.cni.cncf.io/networks: side-net
-spec:
-  containers:
-  - name: client
-    image: curlimages/curl:8.22.0
-    command: ["sh", "-c", "while true; do sleep 30; done"]
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: cutter
-  namespace: starfleet
-  annotations:
-    k8s.v1.cni.cncf.io/networks: dock-net
-spec:
-  containers:
-  - name: client
-    image: curlimages/curl:8.22.0
-    command: ["sh", "-c", "while true; do sleep 30; done"]
-YAML
-kubectl -n outpost wait --for=condition=Ready pod/ferry --timeout=180s
-kubectl -n starfleet wait --for=condition=Ready pod/cutter --timeout=180s
+context="${ASTRONA_KUBE_CONTEXT:-kind-astro-ats-083-lab-050-02-01}"
+if [[ "$(kubectl config current-context)" != "$context" ]]; then
+  printf 'Refusing to operate on another Kubernetes context\n' >&2
+  exit 1
+fi
+solution_directory="$(cd "$(dirname "$0")" && pwd)"
+kubectl apply -f "$solution_directory/networkattachmentdefinition-side-net-outpost.yaml"
+kubectl apply -f "$solution_directory/networkattachmentdefinition-dock-net.yaml"
+kubectl apply -f "$solution_directory/networkattachmentdefinition-wharf-net.yaml"
+kubectl -n outpost-083-050-02-01 delete pod ferry --ignore-not-found --wait=true
+kubectl -n starfleet-083-050-02-01 delete pod cutter skiff --ignore-not-found --wait=true
+kubectl apply -f "$solution_directory/pod-ferry.yaml"
+kubectl apply -f "$solution_directory/pod-cutter.yaml"
+kubectl apply -f "$solution_directory/pod-skiff.yaml"
+kubectl -n outpost-083-050-02-01 wait --for=condition=Ready pod/ferry --timeout=180s
+kubectl -n starfleet-083-050-02-01 wait --for=condition=Ready pod/cutter pod/skiff --timeout=180s

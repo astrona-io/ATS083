@@ -77,7 +77,7 @@ metadata:
   name: side-net
   namespace: starfleet
 spec:
-  config: '{"cniVersion": "1.0.0", "type": "bridge", "bridge": "side0", "ipam": {"type": "host-local", "subnet": "192.168.60.0/24"}}'
+  config: '{"cniVersion": "1.0.0", "name": "side-net", "type": "bridge", "bridge": "side0", "ipam": {"type": "host-local", "subnet": "192.168.60.0/24"}}'
 ---
 apiVersion: v1
 kind: Pod
@@ -98,7 +98,7 @@ metadata:
   name: dock-net
   namespace: starfleet
 spec:
-  config: '{"cniVersion": "1.0.0", "type": "bridg", "bridge": "dock0", "ipam": {"type": "host-local", "subnet": "192.168.70.0/24"}}'
+  config: '{"cniVersion": "1.0.0", "name": "dock-net", "type": "bridg", "bridge": "dock0", "ipam": {"type": "host-local", "subnet": "192.168.70.0/24"}}'
 ---
 apiVersion: v1
 kind: Pod

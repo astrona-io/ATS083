@@ -1,12 +1,11 @@
-# yaml-language-server: $schema=https://cli.astrona.io/schema/lab-config.schema.json
-# Repair A Pod With A Failed Attachment (LAB). UNTESTED: static checks only. Graded against the live cluster.
 apiVersion: astrona.io/v1
 metadata:
   name: ats-083-lab-050-02-01
   docs:
-    prerequisites: prerequisites.md
-    question: question.md
-    solution: solution.md
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
 runtime:
   type: kind
   kind:
@@ -18,37 +17,43 @@ runtime:
       podSubnet: 10.244.0.0/16
 bootstrap:
   init:
-  - name: seed-environment
-    description: "Two-node kind cluster with flannel and Multus. The pods `ferry` in outpost and `cutter` in starfleet cannot start because their attachments are broken."
+  - name: seed-lab
     type: file
     source: bootstrap/setup.sh
-testing:
-  init:
-  - name: apply-reference-solution
-    description: Apply the reference solution
-    type: file
-    source: solution/apply.sh
-validation:
-  scripts:
-  - name: ferry-running
-    description: "The pod ferry in outpost runs and has net1 inside 192.168.60.0/24"
-    type: file
-    source: validation/validate-ferry-running.sh
-    hint: "The attachment definition is looked up in the namespace of the pod unless the annotation names another namespace."
-  - name: dock-net-type-fixed
-    description: "The NetworkAttachmentDefinition dock-net uses the bridge plugin"
-    type: file
-    source: validation/validate-dock-net-type-fixed.sh
-    hint: "Read spec.config of dock-net and compare the type with the name of a real plugin."
-  - name: cutter-running
-    description: "The pod cutter in starfleet runs and has net1 inside 192.168.70.0/24"
-    type: file
-    source: validation/validate-cutter-running.sh
-    hint: "After the definition is fixed, the pod must start again. Delete it and create it again if it stays in ContainerCreating."
-  - name: default-network-intact
-    description: "The pod shuttle still reaches the probe Service over the default network"
-    type: file
-    source: validation/validate-default-network-intact.sh
-    hint: "Do not change the default network or the flannel configuration."
 teardown:
   keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: ferry-attached
+    description: The pod ferry in outpost-083-050-02-01 runs with a second interface holding an address from 192.168.60.0/24, and shuttle still reaches probe on port 9898
+    type: file
+    source: validation/validate-ferry-attached.sh
+    points: 1
+  - name: dock-net-fixed
+    description: The NetworkAttachmentDefinition dock-net uses the bridge plugin with the bridge dock0 and host-local addresses from 192.168.70.0/24, and shuttle still reaches probe
+    type: file
+    source: validation/validate-dock-net-fixed.sh
+    points: 1
+  - name: cutter-attached
+    description: The pod cutter runs with a dock-net interface holding an address from 192.168.70.0/24, and shuttle still reaches probe
+    type: file
+    source: validation/validate-cutter-attached.sh
+    points: 1
+  - name: skiff-attached
+    description: The NetworkAttachmentDefinition wharf-net holds valid JSON for the bridge wharf0 with 192.168.75.0/24, and the pod skiff runs with an address from it, while shuttle still reaches probe
+    type: file
+    source: validation/validate-skiff-attached.sh
+    points: 1

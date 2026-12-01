@@ -1,12 +1,11 @@
-# yaml-language-server: $schema=https://cli.astrona.io/schema/lab-config.schema.json
-# Attach A Second Interface To A Pod (LAB). UNTESTED: static checks only. Graded against the live cluster.
 apiVersion: astrona.io/v1
 metadata:
   name: ats-083-lab-050-01-01
   docs:
-    prerequisites: prerequisites.md
-    question: question.md
-    solution: solution.md
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
 runtime:
   type: kind
   kind:
@@ -18,32 +17,38 @@ runtime:
       podSubnet: 10.244.0.0/16
 bootstrap:
   init:
-  - name: seed-environment
-    description: "Two-node kind cluster with flannel and Multus and the example workloads. No NetworkAttachmentDefinition and no `tender` pod exist."
+  - name: seed-lab
     type: file
     source: bootstrap/setup.sh
+teardown:
+  keepCluster: false
 testing:
   init:
-  - name: apply-reference-solution
-    description: Apply the reference solution
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
     type: file
     source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
 validation:
   scripts:
   - name: side-net-defined
-    description: "The NetworkAttachmentDefinition side-net in starfleet describes a bridge network with the range 192.168.50.0/24"
+    description: The NetworkAttachmentDefinition side-net uses the bridge plugin with the bridge side0 and host-local addresses 192.168.50.10 to 192.168.50.50 of 192.168.50.0/24
     type: file
     source: validation/validate-side-net-defined.sh
-    hint: "Create a NetworkAttachmentDefinition named side-net in starfleet. Put the CNI configuration, with type bridge and a host-local subnet, in spec.config."
-  - name: tender-running
-    description: "The pod tender in starfleet runs and names side-net in its networks annotation"
+    points: 1
+  - name: tender-attached
+    description: The pod tender runs the curl image and its networks annotation asks for side-net with the interface name data0
     type: file
-    source: validation/validate-tender-running.sh
-    hint: "Add the annotation k8s.v1.cni.cncf.io/networks: side-net to the pod and wait until it is Running."
-  - name: tender-second-interface
-    description: "The pod tender has net1 inside 192.168.50.0/24 and keeps eth0 in the pod network"
+    source: validation/validate-tender-attached.sh
+    points: 1
+  - name: data0-address
+    description: Inside tender, data0 holds an address from 192.168.50.10 to 192.168.50.50, eth0 keeps the pod address and the network-status annotation reports data0
     type: file
-    source: validation/validate-tender-second-interface.sh
-    hint: "Run ip -4 addr inside the pod. The first extra interface is called net1."
-teardown:
-  keepCluster: false
+    source: validation/validate-data0-address.sh
+    points: 1

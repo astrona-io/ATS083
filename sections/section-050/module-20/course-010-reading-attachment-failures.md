@@ -1,8 +1,3 @@
----
-draft: true
-exam_objectives:
-- Configuring Multi-interface Pods
----
 # Reading Attachment Failures
 
 When an attachment fails, the pod does not crash. It never starts. The kubelet asks the runtime to create the pod sandbox, the runtime calls the CNI plugin, and the plugin returns an error. The kubelet tries again after a pause, and the pod shows the same status for as long as the fault lasts. To repair the pod you must first learn which step of the call failed.
@@ -30,20 +25,7 @@ Multus runs these steps inside one CNI call. A fault stops the call at one of th
 
 The default network runs first, so the pod has `eth0` in the sandbox when an additional delegate fails. The runtime still treats the whole call as failed, removes what was built and reports the error to the kubelet.
 
-```mermaid
-flowchart TB
-    A["Read annotation of the pod"]
-    B["Find the definition in the namespace"]
-    C["Parse spec.config"]
-    D["Run the plugin named by type"]
-    E["IPAM gives an address"]
-    F["Interface net1 is ready"]
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-    E --> F
-```
+![Diagram: the five steps of one attachment, from reading the annotation to getting an address, each with the fault that stops it](images/attachment-failure-steps.svg)
 
 ## Where the error text appears
 
@@ -61,15 +43,13 @@ The logs of the Multus DaemonSet pods show the installation work on the node. Th
 
 Check the cheapest and most common causes first:
 
-1. Does the definition exist in the namespace of the pod? Run `kubectl -n NAMESPACE get net-attach-def`.
+1. Does the definition exist in the namespace of the pod? Run `kubectl -n <NAMESPACE> get net-attach-def`.
 2. Does the name in the annotation match the name of the object? Compare character by character.
-3. Is the JSON in `spec.config` valid and does it name a real plugin in `type`?
+3. Is the JSON in `spec.config` valid, and does it name a real plugin in `type`? Pipe the value through `python3 -m json.tool` to find a syntax error.
 4. Is the plugin binary on the node? List `/opt/cni/bin` with a debug pod.
 5. Is the range of the IPAM plugin large enough and written correctly?
 
 ## Try it on the playground
-
-<!-- astrona:playground:renew -->
 
 Two pods are stuck. List them:
 
@@ -97,10 +77,10 @@ kubectl -n starfleet describe pod cutter
 kubectl -n starfleet get net-attach-def dock-net -o jsonpath='{.spec.config}'
 ```
 
-Compare the value of `type` with the plugins that are installed on a node. Replace `NODE` with a node name:
+Compare the value of `type` with the plugins that are installed on a node. Replace `<NODE>` with a node name from `kubectl get nodes`:
 
 ```sh
-kubectl debug node/NODE -it --image=busybox:1.37.0 -- ls /host/opt/cni/bin
+kubectl debug node/<NODE> -it --image=busybox:1.37.0 -- ls /host/opt/cni/bin
 ```
 
 The plugin named in `dock-net` is not in the list.
@@ -108,4 +88,7 @@ The plugin named in `dock-net` is not in the list.
 ## Common pitfalls
 
 > [!WARNING]
-> Do not fix an attachment by changing the default network. If the pod events show a fault with the definition or the plugin type, flannel is not involved, and editing the flannel files or the Multus file on the node can break every pod of the node. Change only the definition or the pod.
+> - **Changing the default network to fix an attachment.** If the events name a definition or a plugin type, flannel is not involved. Editing the flannel files or the Multus file on a node can break every pod on that node. Change only the definition or the pod.
+> - **Stopping at the first line of the event.** Multus wraps the error of the plugin in its own text. The cause is at the end of the message.
+> - **Looking only at one namespace.** A short name in the annotation is looked up in the pod's own namespace, not in the namespace where the definition happens to live.
+> - **Trusting `kubectl apply` to check the JSON.** The API server stores `spec.config` as a string and accepts any text.
