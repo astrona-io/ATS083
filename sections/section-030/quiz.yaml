@@ -16,7 +16,7 @@ questions:
     difficulty: beginner
     learning_objective: "Explain what a pod network namespace is"
     source_readings:
-      - sections/section-030/module-01/course-01-the-network-namespace-of-a-pod.md
+      - sections/section-030/module-10/course-010-the-network-namespace-of-a-pod.md
     prompt: "Which statement about the network namespace of a pod is correct?"
     options:
       - id: a
@@ -39,7 +39,7 @@ questions:
     difficulty: intermediate
     learning_objective: "Explain how a veth pair connects a pod"
     source_readings:
-      - sections/section-030/module-01/course-01-the-network-namespace-of-a-pod.md
+      - sections/section-030/module-10/course-010-the-network-namespace-of-a-pod.md
     prompt: "A pod interface is shown as eth0@if with a number. What does the number identify?"
     options:
       - id: a
@@ -62,7 +62,7 @@ questions:
     difficulty: intermediate
     learning_objective: "Recognise an MTU fault"
     source_readings:
-      - sections/section-030/module-01/course-02-reading-links-routes-and-neighbours.md
+      - sections/section-030/module-10/course-020-reading-links-routes-and-neighbours.md
     prompt: "A ping between two pods works, but an HTTP response with a large body hangs. Which check of the pod interface is most useful?"
     options:
       - id: a
@@ -85,7 +85,7 @@ questions:
     difficulty: intermediate
     learning_objective: "Name the kube-proxy chains of a Service"
     source_readings:
-      - sections/section-030/module-02/course-01-iptables-and-the-service-rules.md
+      - sections/section-030/module-20/course-010-iptables-and-the-service-rules.md
     prompt: "In iptables mode, which chain performs the DNAT to the address of a pod?"
     options:
       - id: a
@@ -108,7 +108,7 @@ questions:
     difficulty: intermediate
     learning_objective: "Read rules without damaging them"
     source_readings:
-      - sections/section-030/module-02/course-01-iptables-and-the-service-rules.md
+      - sections/section-030/module-20/course-010-iptables-and-the-service-rules.md
     prompt: "A Service does not answer on one node. What is the safe way to inspect the rules of that node?"
     options:
       - id: a
@@ -131,7 +131,7 @@ questions:
     difficulty: advanced
     learning_objective: "Read a TCP capture"
     source_readings:
-      - sections/section-030/module-02/course-02-capturing-packets-with-tcpdump.md
+      - sections/section-030/module-20/course-020-capturing-packets-with-tcpdump.md
     prompt: "A capture in the client pod shows a repeated SYN to a Service address, and no reply. A capture in the server pod shows no packet at all. What does this show?"
     options:
       - id: a
@@ -154,7 +154,7 @@ questions:
     difficulty: advanced
     learning_objective: "Choose where to capture"
     source_readings:
-      - sections/section-030/module-02/course-02-capturing-packets-with-tcpdump.md
+      - sections/section-030/module-20/course-020-capturing-packets-with-tcpdump.md
     prompt: "You want to know whether the DNAT of a Service happened. What do you compare?"
     options:
       - id: a

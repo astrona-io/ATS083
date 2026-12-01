@@ -16,7 +16,7 @@ questions:
     difficulty: beginner
     learning_objective: "Name the component that cuts node ranges from the cluster CIDR"
     source_readings:
-      - sections/section-020/module-01/course-01-the-cluster-cidr-and-node-ranges.md
+      - sections/section-020/module-10/course-010-the-cluster-cidr-and-node-ranges.md
     prompt: "Which component writes a pod CIDR into the Node object of a new node?"
     options:
       - id: a
@@ -39,7 +39,7 @@ questions:
     difficulty: beginner
     learning_objective: "Calculate the number of node ranges and addresses from the masks"
     source_readings:
-      - sections/section-020/module-01/course-01-the-cluster-cidr-and-node-ranges.md
+      - sections/section-020/module-10/course-010-the-cluster-cidr-and-node-ranges.md
     prompt: "The cluster CIDR is 10.244.0.0/16 and --node-cidr-mask-size is 24. How many node ranges can the cluster hold?"
     options:
       - id: a
@@ -62,7 +62,7 @@ questions:
     difficulty: intermediate
     learning_objective: "Explain how flannel learns the range of its node"
     source_readings:
-      - sections/section-020/module-01/course-02-reading-ranges-in-kubernetes-objects.md
+      - sections/section-020/module-10/course-020-reading-ranges-in-kubernetes-objects.md
     prompt: "How does flannel learn which range belongs to its node when it runs with --kube-subnet-mgr?"
     options:
       - id: a
@@ -85,7 +85,7 @@ questions:
     difficulty: intermediate
     learning_objective: "Tell which pods do not take an address from the node range"
     source_readings:
-      - sections/section-020/module-01/course-02-reading-ranges-in-kubernetes-objects.md
+      - sections/section-020/module-10/course-020-reading-ranges-in-kubernetes-objects.md
     prompt: "A pod shows the address of its node, not an address from the node range. What is the most likely reason?"
     options:
       - id: a
@@ -108,7 +108,7 @@ questions:
     difficulty: intermediate
     learning_objective: "Calculate the capacity of a node range"
     source_readings:
-      - sections/section-020/module-02/course-02-capacity-exhaustion-and-overlap.md
+      - sections/section-020/module-20/course-020-capacity-exhaustion-and-overlap.md
     prompt: "A node has a /24 range, the bridge plugin uses the first address as gateway and host-local uses its defaults. How many pod addresses can it hand out?"
     options:
       - id: a
@@ -131,7 +131,7 @@ questions:
     difficulty: advanced
     learning_objective: "Recognise the symptom of an exhausted range"
     source_readings:
-      - sections/section-020/module-02/course-02-capacity-exhaustion-and-overlap.md
+      - sections/section-020/module-20/course-020-capacity-exhaustion-and-overlap.md
     prompt: "New pods on one node stay in ContainerCreating with FailedCreatePodSandBox events, while new pods start on the other node. What is the most likely cause?"
     options:
       - id: a
@@ -154,7 +154,7 @@ questions:
     difficulty: advanced
     learning_objective: "Know how to change a pod range on a live cluster"
     source_readings:
-      - sections/section-020/module-02/course-02-capacity-exhaustion-and-overlap.md
+      - sections/section-020/module-20/course-020-capacity-exhaustion-and-overlap.md
     prompt: "You need a different pod range for a node on a live cluster. What is the supported approach?"
     options:
       - id: a

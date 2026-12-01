@@ -17,7 +17,7 @@ questions:
   difficulty: beginner
   learning_objective: Explain what Multus does
   source_readings:
-  - sections/section-050/module-01/course-01-how-multus-adds-interfaces.md
+  - sections/section-050/module-10/course-010-how-multus-adds-interfaces.md
   prompt: What does Multus do when the container runtime calls it with ADD?
   options:
   - id: a
@@ -40,7 +40,7 @@ questions:
   difficulty: beginner
   learning_objective: Name the interface names
   source_readings:
-  - sections/section-050/module-01/course-01-how-multus-adds-interfaces.md
+  - sections/section-050/module-10/course-010-how-multus-adds-interfaces.md
   prompt: A pod has one additional network and no interface name is chosen. Which
     interface names does the pod have?
   options:
@@ -63,7 +63,7 @@ questions:
   difficulty: intermediate
   learning_objective: Know where the CNI configuration is
   source_readings:
-  - sections/section-050/module-01/course-02-network-attachment-definitions-and-annotations.md
+  - sections/section-050/module-10/course-020-network-attachment-definitions-and-annotations.md
   prompt: Where does the CNI configuration of an additional network live?
   options:
   - id: a
@@ -85,7 +85,7 @@ questions:
   difficulty: intermediate
   learning_objective: Use the annotation syntax
   source_readings:
-  - sections/section-050/module-01/course-02-network-attachment-definitions-and-annotations.md
+  - sections/section-050/module-10/course-020-network-attachment-definitions-and-annotations.md
   prompt: Which annotation value attaches the definition side-net from the namespace
     starfleet and names the interface storage0?
   options:
@@ -110,7 +110,7 @@ questions:
   difficulty: intermediate
   learning_objective: Know when the annotation is read
   source_readings:
-  - sections/section-050/module-01/course-02-network-attachment-definitions-and-annotations.md
+  - sections/section-050/module-10/course-020-network-attachment-definitions-and-annotations.md
   prompt: You add a networks annotation to a running pod. What happens?
   options:
   - id: a
@@ -133,7 +133,7 @@ questions:
   difficulty: intermediate
   learning_objective: Find a missing definition
   source_readings:
-  - sections/section-050/module-02/course-01-reading-attachment-failures.md
+  - sections/section-050/module-20/course-010-reading-attachment-failures.md
   prompt: A pod in outpost names side-net in its annotation. The definition exists
     only in starfleet, and the annotation has no namespace. What is the result?
   options:
@@ -157,7 +157,7 @@ questions:
   difficulty: advanced
   learning_objective: Find a wrong plugin type
   source_readings:
-  - sections/section-050/module-02/course-01-reading-attachment-failures.md
+  - sections/section-050/module-20/course-010-reading-attachment-failures.md
   prompt: The definition of a pod has the type bridg instead of bridge. Which symptom
     do you expect?
   options:
@@ -183,7 +183,7 @@ questions:
   difficulty: advanced
   learning_objective: Check a repair
   source_readings:
-  - sections/section-050/module-02/course-02-repairing-attachments-and-checking-results.md
+  - sections/section-050/module-20/course-020-repairing-attachments-and-checking-results.md
   prompt: After you repair an attachment, which check proves that the pod got the
     extra interface?
   options:

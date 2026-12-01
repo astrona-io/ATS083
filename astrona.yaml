@@ -22,16 +22,16 @@ modules:
   content:
   - type: reading
     title: Introduction
-    path: sections/intro/README.md
+    path: sections/intro/00-introduction.md
   - type: reading
     title: Welcome To The Course
-    path: sections/intro/course-01-welcome.md
+    path: sections/intro/10-welcome.md
   - type: reading
     title: Get Your Machine Ready
-    path: sections/intro/course-02-get-your-machine-ready.md
+    path: sections/intro/20-get-your-machine-ready.md
   - type: reading
     title: How This Course Is Made
-    path: sections/intro/course-03-how-this-course-is-made.md
+    path: sections/intro/30-how-this-course-is-made.md
 - id: module-010
   title: "Installing and Configuring CNI Plugins"
   description: "Explains how the container runtime finds and calls a CNI plugin, what the CNI operations return, why nodes need a network plugin and how to install and verify flannel."
@@ -39,22 +39,22 @@ modules:
   content:
   - type: reading
     title: "Installing and Configuring CNI Plugins"
-    path: sections/section-010/README.md
+    path: sections/section-010/00-introduction.md
   - type: reading
     title: "How The Runtime Finds And Calls A CNI Plugin"
-    path: sections/section-010/module-01/course.md
+    path: sections/section-010/module-10/course-000.md
   - type: reading
     title: "The CNI Configuration And Binary Directories"
-    path: sections/section-010/module-01/course-01-cni-configuration-and-binary-directories.md
+    path: sections/section-010/module-10/course-010-cni-configuration-and-binary-directories.md
   - type: reading
     title: "The CNI Operations And Their Result"
-    path: sections/section-010/module-01/course-02-cni-operations-and-result.md
+    path: sections/section-010/module-10/course-020-cni-operations-and-result.md
   - type: reading
     title: "Record The CNI Configuration Of The Nodes - Task"
-    path: sections/section-010/module-01/labs/lab-01/question.md
+    path: sections/section-010/module-10/labs/lab-01/question.md
   - type: lab
     title: "Record The CNI Configuration Of The Nodes"
-    path: sections/section-010/module-01/labs/lab-01
+    path: sections/section-010/module-10/labs/lab-01
     difficulty: intermediate
     estimated_duration: 20m
     topic: core-infrastructure-and-cni
@@ -77,22 +77,22 @@ modules:
       url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
   - type: reading
     title: "Summary"
-    path: sections/section-010/module-01/course-03-summary.md
+    path: sections/section-010/module-10/course-100-summary.md
   - type: reading
     title: "Installing A Network Plugin On A Cluster"
-    path: sections/section-010/module-02/course.md
+    path: sections/section-010/module-20/course-000.md
   - type: reading
     title: "Why Nodes Stay NotReady Without A Plugin"
-    path: sections/section-010/module-02/course-01-why-nodes-stay-notready.md
+    path: sections/section-010/module-20/course-010-why-nodes-stay-notready.md
   - type: reading
     title: "Installing And Verifying Flannel"
-    path: sections/section-010/module-02/course-02-installing-and-verifying-flannel.md
+    path: sections/section-010/module-20/course-020-installing-and-verifying-flannel.md
   - type: reading
     title: "Install Flannel On A Cluster Without A Network Plugin - Task"
-    path: sections/section-010/module-02/labs/lab-01/question.md
+    path: sections/section-010/module-20/labs/lab-01/question.md
   - type: lab
     title: "Install Flannel On A Cluster Without A Network Plugin"
-    path: sections/section-010/module-02/labs/lab-01
+    path: sections/section-010/module-20/labs/lab-01
     difficulty: intermediate
     estimated_duration: 25m
     topic: core-infrastructure-and-cni
@@ -115,7 +115,7 @@ modules:
       url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
   - type: reading
     title: "Summary"
-    path: sections/section-010/module-02/course-03-summary.md
+    path: sections/section-010/module-20/course-100-summary.md
   - type: reading
     title: "CNI Installation Capstone - Task"
     path: sections/section-010/capstone/labs/lab-01/question.md
@@ -156,22 +156,22 @@ modules:
   content:
   - type: reading
     title: "Managing IPAM and Pod CIDR Allocation"
-    path: sections/section-020/README.md
+    path: sections/section-020/00-introduction.md
   - type: reading
     title: "Pod CIDR Allocation To Nodes"
-    path: sections/section-020/module-01/course.md
+    path: sections/section-020/module-10/course-000.md
   - type: reading
     title: "The Cluster CIDR And Node Ranges"
-    path: sections/section-020/module-01/course-01-the-cluster-cidr-and-node-ranges.md
+    path: sections/section-020/module-10/course-010-the-cluster-cidr-and-node-ranges.md
   - type: reading
     title: "Reading Ranges In Kubernetes Objects"
-    path: sections/section-020/module-01/course-02-reading-ranges-in-kubernetes-objects.md
+    path: sections/section-020/module-10/course-020-reading-ranges-in-kubernetes-objects.md
   - type: reading
     title: "Record The Pod Ranges Of The Nodes - Task"
-    path: sections/section-020/module-01/labs/lab-01/question.md
+    path: sections/section-020/module-10/labs/lab-01/question.md
   - type: lab
     title: "Record The Pod Ranges Of The Nodes"
-    path: sections/section-020/module-01/labs/lab-01
+    path: sections/section-020/module-10/labs/lab-01
     difficulty: intermediate
     estimated_duration: 20m
     topic: core-infrastructure-and-cni
@@ -195,22 +195,22 @@ modules:
       url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/
   - type: reading
     title: "Summary"
-    path: sections/section-020/module-01/course-03-summary.md
+    path: sections/section-020/module-10/course-100-summary.md
   - type: reading
     title: "IPAM In The CNI Plugin"
-    path: sections/section-020/module-02/course.md
+    path: sections/section-020/module-20/course-000.md
   - type: reading
     title: "The host-local IPAM Plugin"
-    path: sections/section-020/module-02/course-01-the-host-local-ipam-plugin.md
+    path: sections/section-020/module-20/course-010-the-host-local-ipam-plugin.md
   - type: reading
     title: "Capacity, Exhaustion And Overlap"
-    path: sections/section-020/module-02/course-02-capacity-exhaustion-and-overlap.md
+    path: sections/section-020/module-20/course-020-capacity-exhaustion-and-overlap.md
   - type: reading
     title: "Trace A Pod Address To Its Node Range - Task"
-    path: sections/section-020/module-02/labs/lab-01/question.md
+    path: sections/section-020/module-20/labs/lab-01/question.md
   - type: lab
     title: "Trace A Pod Address To Its Node Range"
-    path: sections/section-020/module-02/labs/lab-01
+    path: sections/section-020/module-20/labs/lab-01
     difficulty: intermediate
     estimated_duration: 25m
     topic: core-infrastructure-and-cni
@@ -233,7 +233,7 @@ modules:
       url: https://kubernetes.io/docs/concepts/cluster-administration/networking/
   - type: reading
     title: "Summary"
-    path: sections/section-020/module-02/course-03-summary.md
+    path: sections/section-020/module-20/course-100-summary.md
   - type: reading
     title: "IPAM Capstone - Task"
     path: sections/section-020/capstone/labs/lab-01/question.md
@@ -272,22 +272,22 @@ modules:
   content:
   - type: reading
     title: "Using Linux Tools (iptables, ip, tcpdump) for Packet-level Issues"
-    path: sections/section-030/README.md
+    path: sections/section-030/00-introduction.md
   - type: reading
     title: "Inspecting Pod Network Interfaces With ip"
-    path: sections/section-030/module-01/course.md
+    path: sections/section-030/module-10/course-000.md
   - type: reading
     title: "The Network Namespace Of A Pod"
-    path: sections/section-030/module-01/course-01-the-network-namespace-of-a-pod.md
+    path: sections/section-030/module-10/course-010-the-network-namespace-of-a-pod.md
   - type: reading
     title: "Reading Links, Routes And Neighbours"
-    path: sections/section-030/module-01/course-02-reading-links-routes-and-neighbours.md
+    path: sections/section-030/module-10/course-020-reading-links-routes-and-neighbours.md
   - type: reading
     title: "Record The Network Settings Of A Pod - Task"
-    path: sections/section-030/module-01/labs/lab-01/question.md
+    path: sections/section-030/module-10/labs/lab-01/question.md
   - type: lab
     title: "Record The Network Settings Of A Pod"
-    path: sections/section-030/module-01/labs/lab-01
+    path: sections/section-030/module-10/labs/lab-01
     difficulty: intermediate
     estimated_duration: 20m
     topic: core-infrastructure-and-cni
@@ -310,22 +310,22 @@ modules:
       url: https://man7.org/linux/man-pages/man7/network_namespaces.7.html
   - type: reading
     title: "Summary"
-    path: sections/section-030/module-01/course-03-summary.md
+    path: sections/section-030/module-10/course-100-summary.md
   - type: reading
     title: "Packet-level Tools: iptables And tcpdump"
-    path: sections/section-030/module-02/course.md
+    path: sections/section-030/module-20/course-000.md
   - type: reading
     title: "iptables And The Service Rules"
-    path: sections/section-030/module-02/course-01-iptables-and-the-service-rules.md
+    path: sections/section-030/module-20/course-010-iptables-and-the-service-rules.md
   - type: reading
     title: "Capturing Packets With tcpdump"
-    path: sections/section-030/module-02/course-02-capturing-packets-with-tcpdump.md
+    path: sections/section-030/module-20/course-020-capturing-packets-with-tcpdump.md
   - type: reading
     title: "Record The Service Path Of probe - Task"
-    path: sections/section-030/module-02/labs/lab-01/question.md
+    path: sections/section-030/module-20/labs/lab-01/question.md
   - type: lab
     title: "Record The Service Path Of probe"
-    path: sections/section-030/module-02/labs/lab-01
+    path: sections/section-030/module-20/labs/lab-01
     difficulty: intermediate
     estimated_duration: 25m
     topic: core-infrastructure-and-cni
@@ -349,7 +349,7 @@ modules:
       url: https://man7.org/linux/man-pages/man8/iptables.8.html
   - type: reading
     title: "Summary"
-    path: sections/section-030/module-02/course-03-summary.md
+    path: sections/section-030/module-20/course-100-summary.md
   - type: reading
     title: "Packet-level Capstone - Task"
     path: sections/section-030/capstone/labs/lab-01/question.md
@@ -388,22 +388,22 @@ modules:
   content:
   - type: reading
     title: "Troubleshooting Pod Connectivity (DNS, pod-to-pod)"
-    path: sections/section-040/README.md
+    path: sections/section-040/00-introduction.md
   - type: reading
     title: "Troubleshooting Cluster DNS"
-    path: sections/section-040/module-01/course.md
+    path: sections/section-040/module-10/course-000.md
   - type: reading
     title: "How Pods Resolve Names"
-    path: sections/section-040/module-01/course-01-how-pods-resolve-names.md
+    path: sections/section-040/module-10/course-010-how-pods-resolve-names.md
   - type: reading
     title: "Diagnosing DNS Failures"
-    path: sections/section-040/module-01/course-02-diagnosing-dns-failures.md
+    path: sections/section-040/module-10/course-020-diagnosing-dns-failures.md
   - type: reading
     title: "Restore Cluster DNS - Task"
-    path: sections/section-040/module-01/labs/lab-01/question.md
+    path: sections/section-040/module-10/labs/lab-01/question.md
   - type: lab
     title: "Restore Cluster DNS"
-    path: sections/section-040/module-01/labs/lab-01
+    path: sections/section-040/module-10/labs/lab-01
     difficulty: intermediate
     estimated_duration: 25m
     topic: core-infrastructure-and-cni
@@ -426,22 +426,22 @@ modules:
       url: https://coredns.io/plugins/kubernetes/
   - type: reading
     title: "Summary"
-    path: sections/section-040/module-01/course-03-summary.md
+    path: sections/section-040/module-10/course-100-summary.md
   - type: reading
     title: "Troubleshooting Pod-to-Pod Connectivity"
-    path: sections/section-040/module-02/course.md
+    path: sections/section-040/module-20/course-000.md
   - type: reading
     title: "How Service Traffic Reaches A Pod"
-    path: sections/section-040/module-02/course-01-how-service-traffic-reaches-a-pod.md
+    path: sections/section-040/module-20/course-010-how-service-traffic-reaches-a-pod.md
   - type: reading
     title: "Diagnosing Connection Failures"
-    path: sections/section-040/module-02/course-02-diagnosing-connection-failures.md
+    path: sections/section-040/module-20/course-020-diagnosing-connection-failures.md
   - type: reading
     title: "Repair The probe Service - Task"
-    path: sections/section-040/module-02/labs/lab-01/question.md
+    path: sections/section-040/module-20/labs/lab-01/question.md
   - type: lab
     title: "Repair The probe Service"
-    path: sections/section-040/module-02/labs/lab-01
+    path: sections/section-040/module-20/labs/lab-01
     difficulty: intermediate
     estimated_duration: 25m
     topic: core-infrastructure-and-cni
@@ -465,7 +465,7 @@ modules:
       url: https://kubernetes.io/docs/concepts/services-networking/service/
   - type: reading
     title: "Summary"
-    path: sections/section-040/module-02/course-03-summary.md
+    path: sections/section-040/module-20/course-100-summary.md
   - type: reading
     title: "Connectivity Capstone - Task"
     path: sections/section-040/capstone/labs/lab-01/question.md
@@ -506,22 +506,22 @@ modules:
   content:
   - type: reading
     title: "Configuring Multi-interface Pods"
-    path: sections/section-050/README.md
+    path: sections/section-050/00-introduction.md
   - type: reading
     title: "Multus And Network Attachment Definitions"
-    path: sections/section-050/module-01/course.md
+    path: sections/section-050/module-10/course-000.md
   - type: reading
     title: "How Multus Adds Interfaces"
-    path: sections/section-050/module-01/course-01-how-multus-adds-interfaces.md
+    path: sections/section-050/module-10/course-010-how-multus-adds-interfaces.md
   - type: reading
     title: "Network Attachment Definitions And Annotations"
-    path: sections/section-050/module-01/course-02-network-attachment-definitions-and-annotations.md
+    path: sections/section-050/module-10/course-020-network-attachment-definitions-and-annotations.md
   - type: reading
     title: "Attach A Second Interface To A Pod - Task"
-    path: sections/section-050/module-01/labs/lab-01/question.md
+    path: sections/section-050/module-10/labs/lab-01/question.md
   - type: lab
     title: "Attach A Second Interface To A Pod"
-    path: sections/section-050/module-01/labs/lab-01
+    path: sections/section-050/module-10/labs/lab-01
     difficulty: intermediate
     estimated_duration: 25m
     topic: core-infrastructure-and-cni
@@ -546,22 +546,22 @@ modules:
       url: https://www.cni.dev/plugins/current/main/bridge/
   - type: reading
     title: "Summary"
-    path: sections/section-050/module-01/course-03-summary.md
+    path: sections/section-050/module-10/course-100-summary.md
   - type: reading
     title: "Troubleshooting Secondary Interfaces"
-    path: sections/section-050/module-02/course.md
+    path: sections/section-050/module-20/course-000.md
   - type: reading
     title: "Reading Attachment Failures"
-    path: sections/section-050/module-02/course-01-reading-attachment-failures.md
+    path: sections/section-050/module-20/course-010-reading-attachment-failures.md
   - type: reading
     title: "Repairing Attachments And Checking Results"
-    path: sections/section-050/module-02/course-02-repairing-attachments-and-checking-results.md
+    path: sections/section-050/module-20/course-020-repairing-attachments-and-checking-results.md
   - type: reading
     title: "Repair A Pod With A Failed Attachment - Task"
-    path: sections/section-050/module-02/labs/lab-01/question.md
+    path: sections/section-050/module-20/labs/lab-01/question.md
   - type: lab
     title: "Repair A Pod With A Failed Attachment"
-    path: sections/section-050/module-02/labs/lab-01
+    path: sections/section-050/module-20/labs/lab-01
     difficulty: intermediate
     estimated_duration: 30m
     topic: core-infrastructure-and-cni
@@ -584,7 +584,7 @@ modules:
       url: https://www.cni.dev/plugins/current/main/bridge/
   - type: reading
     title: "Summary"
-    path: sections/section-050/module-02/course-03-summary.md
+    path: sections/section-050/module-20/course-100-summary.md
   - type: reading
     title: "Multi-interface Capstone - Task"
     path: sections/section-050/capstone/labs/lab-01/question.md
