@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
-# Creates the starting state of this environment on the empty kind cluster.
+# Installs the reference CNI plugins and flannel, starts the probe pod on the
+# control-plane node, then leaves a stale CNI configuration file on the worker
+# node that sorts before flannel's file. The shuttle pod on the worker node
+# then cannot get a network, because the runtime calls the missing plugin
+# calico.
 set -euo pipefail
-if [[ "$(kubectl config current-context)" != "kind-astro-ats-083-lab-010-01-01" ]]; then
+context="${ASTRONA_KUBE_CONTEXT:-kind-astro-ats-083-lab-010-01-01}"
+if [[ "$(kubectl config current-context)" != "$context" ]]; then
   printf 'Refusing to operate on another Kubernetes context\n' >&2
   exit 1
 fi
+cluster="${ASTRONA_KIND_CLUSTER:-astro-ats-083-lab-010-01-01}"
+engine="${ASTRONA_CONTAINER_ENGINE:-podman}"
 bootstrap_directory="$(cd "$(dirname "$0")" && pwd)"
 download_checked() {
   local url="$1" checksum="$2" target="$3"
@@ -23,7 +30,8 @@ kubectl apply -f "$work_directory/kube-flannel.yml"
 kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=300s
 kubectl wait --for=condition=Ready nodes --all --timeout=180s
 kubectl -n kube-system rollout status deployment/coredns --timeout=300s
-kubectl apply -f "$bootstrap_directory/manifests/start.yaml"
-kubectl -n starfleet rollout status deployment/probe --timeout=180s
-kubectl -n starfleet wait --for=condition=Ready pod/shuttle --timeout=120s
-kubectl -n outpost wait --for=condition=Ready pod/drifter --timeout=120s
+sed "s/CONTROL_PLANE_NODE/$cluster-control-plane/" "$bootstrap_directory/manifests/start.yaml" | kubectl apply -f -
+kubectl -n starfleet-083-010-01-01 rollout status deployment/probe --timeout=180s
+"$engine" exec "$cluster-worker" rm -rf /root/cni-backup
+"$engine" exec -i "$cluster-worker" sh -c 'cat > /etc/cni/net.d/05-old-net.conflist' < "$bootstrap_directory/05-old-net.conflist"
+sed "s/WORKER_NODE/$cluster-worker/" "$bootstrap_directory/manifests/shuttle.yaml" | kubectl apply -f -

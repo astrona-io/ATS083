@@ -1,14 +1,23 @@
 #!/usr/bin/env bash
-# Reference solution. Run only by `astrona test`.
+# Reference solution: install flannel v0.28.10, add the bandwidth plugin to
+# its chain, restart flannel so both nodes get the new list, move the stale
+# CNI configuration file on the worker node out of /etc/cni/net.d and start probe there with an
+# ingress bandwidth limit. Run only by `astrona test`.
 set -euo pipefail
+context="${ASTRONA_KUBE_CONTEXT:-kind-astro-ats-083-lab-010-cap}"
+if [[ "$(kubectl config current-context)" != "$context" ]]; then
+  printf 'Refusing to operate on another Kubernetes context\n' >&2
+  exit 1
+fi
+cluster="${ASTRONA_KIND_CLUSTER:-astro-ats-083-lab-010-cap}"
+engine="${ASTRONA_CONTAINER_ENGINE:-podman}"
+solution_directory="$(cd "$(dirname "$0")" && pwd)"
 kubectl apply -f https://github.com/flannel-io/flannel/releases/download/v0.28.10/kube-flannel.yml
+kubectl apply -f "$solution_directory/configmap-kube-flannel-cfg.yaml"
+kubectl -n kube-flannel rollout restart daemonset/kube-flannel-ds
 kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=300s
+"$engine" exec "$cluster-worker" sh -c 'mkdir -p /root/cni-backup && mv /etc/cni/net.d/05-old-net.conflist /root/cni-backup/'
 kubectl wait --for=condition=Ready nodes --all --timeout=180s
-kubectl -n kube-system rollout status deployment/coredns --timeout=300s
-conf_file="$(kubectl -n kube-flannel get daemonset kube-flannel-ds -o jsonpath='{.spec.template.spec.initContainers[?(@.name=="install-cni")].args[2]}')"
-conf_file="${conf_file##*/}"
-backend_type="$(kubectl -n kube-flannel get configmap kube-flannel-cfg -o jsonpath='{.data.net-conf\.json}' | grep '"Type"' | sed 's/.*"Type": *"\([^"]*\)".*/\1/')"
-ready_nodes="$(kubectl get nodes -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}' | grep -c '^True$')"
-kubectl -n default create configmap cni-evidence --from-literal=conf-file-name="$conf_file" --from-literal=backend-type="$backend_type" --from-literal=ready-nodes="$ready_nodes" --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n default run probe-a --image=ghcr.io/stefanprodan/podinfo:6.15.0 --restart=Never
-kubectl -n default wait --for=condition=Ready pod/probe-a --timeout=120s
+worker_node="$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].metadata.name}')"
+sed "s/<WORKER_NODE>/$worker_node/" "$solution_directory/pod-probe.yaml" | kubectl apply -f -
+kubectl -n starfleet-083-010-cap wait --for=condition=Ready pod/probe --timeout=240s

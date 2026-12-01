@@ -1,22 +1,10 @@
----
-draft: true
-exam_objectives:
-- Installing and Configuring CNI Plugins
----
 # Install Flannel On A Cluster Without A Network Plugin
 
-Solve this question on: `terminal`
+The two nodes of this cluster are `NotReady` because no network plugin is installed. The reference CNI plugins are already in `/opt/cni/bin` on both nodes.
 
-The `outpost` team received a new two-node cluster. Both nodes are `NotReady` because no network plugin is installed. The reference CNI plugins are already on the nodes. Install flannel and prove that pods get addresses from the pod network.
+1. Install flannel v0.28.10 from `https://github.com/flannel-io/flannel/releases/download/v0.28.10/kube-flannel.yml`, so the DaemonSet `kube-flannel-ds` runs on both nodes with the pod network `10.244.0.0/16`.
+2. Both nodes must be `Ready`.
+3. The Deployment `coredns` in `kube-system` must be available.
+4. In namespace `starfleet-083-010-02-01`, run pod `probe` (`ghcr.io/stefanprodan/podinfo:6.15.0`, port 9898) on the control-plane node and pod `shuttle` (`curlimages/curl:8.22.0`, kept running with a sleep loop) on the worker node. `shuttle` must get HTTP 200 from `probe` at its pod address on port 9898.
 
-Connect to the cluster first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
-
-```sh
-export KUBECONFIG="$(astrona kubeconfig ats-083-lab-010-02-01)"
-```
-
-1. Install flannel by applying the manifest of release v0.28.10 from `https://github.com/flannel-io/flannel/releases/download/v0.28.10/kube-flannel.yml`. Do not edit the manifest.
-2. Wait until both nodes are `Ready` and the Deployment `coredns` in `kube-system` is available.
-3. Create a pod named `check-a` in the namespace `default` with the image `curlimages/curl:8.22.0` that runs `sleep 3600`. Wait until it runs.
-
-The grader checks that both nodes are `Ready`, that the flannel DaemonSet is ready on every node with its original image, that CoreDNS is available and that `check-a` has an address in `10.244.0.0/16`.
+Do not edit the flannel manifest and do not change the pod network of the cluster.

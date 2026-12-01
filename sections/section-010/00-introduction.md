@@ -1,30 +1,31 @@
----
-draft: true
-exam_objectives:
-- Installing and Configuring CNI Plugins
----
 # Installing and Configuring CNI Plugins
 
-This section explains how a Kubernetes node gets its pod network. It covers the files and programs the container runtime uses to call a Container Network Interface (CNI) plugin, the operations the plugin must implement, the reason a node stays `NotReady` until a plugin is present, and the steps that install and verify a network plugin on a cluster.
+Picture a new Kubernetes cluster where the control plane runs, but every node reports `NotReady` and CoreDNS waits in `Pending`. Nothing is wrong with the nodes or the images. The cluster simply has no network plugin yet. To fix faults like this, you need to know how a node finds its network plugin and what that plugin must do.
 
-Each module has a landing page, two reading parts and a summary. The readings use a private playground for hands-on steps. Each module has one graded lab, and the section ends with a capstone lab and a knowledge check.
+A Container Network Interface (CNI) plugin is a program on each node that gives a pod its network interface and address. The container runtime, not the kubelet, finds the plugin through files in `/etc/cni/net.d`, runs the binary from `/opt/cni/bin` and reads the result. A network plugin installer such as flannel puts both the file and the binary on every node.
 
-## Modules
+In this section, you learn how the runtime reads a CNI configuration and calls each plugin, why a node stays `NotReady` without one, and how to install, verify and change a network plugin on a real cluster.
 
-**How The Runtime Finds And Calls A CNI Plugin**
+## What you will learn
 
-- Name the two directories where a node keeps CNI configuration files and CNI plugin binaries.
-- Explain how the runtime chooses a configuration file and how a plugin chain is built.
-- List the CNI operations and the environment variables the runtime sets for each call.
-- Read the configuration that flannel installs on every node.
+The section moves from a single plugin call up to a whole cluster:
 
-**Installing A Network Plugin On A Cluster**
+- **How The Runtime Finds And Calls A CNI Plugin.** How the runtime picks a configuration file, builds a plugin chain and calls each binary, what the CNI operations return, and how the specification versions, error codes and garbage collection work.
+- **Installing A Network Plugin On A Cluster.** Why nodes stay `NotReady` without a plugin, how to install and verify flannel, and how to add a plugin such as `bandwidth` to the chain that flannel installs.
 
-- Explain why a node reports `NotReady` when no CNI configuration exists.
-- Say which pods still run on a node that has no network plugin.
-- Install flannel from a pinned manifest and explain what each object in it does.
-- Verify that the nodes are `Ready`, that pods receive addresses from the pod network and that pods on different nodes reach each other.
+## How this section works
 
-## Labs and quiz
+Each module has its own playground: a private two-node `kind` cluster that runs Kubernetes v1.35. Start it from the first page of the module and keep it running while you read, because every page has commands to try.
 
-The labs are marked UNTESTED: they passed static checks and have not been run. The capstone lab combines the skills of the section. The quiz has single-choice questions and a pass score of 70 percent.
+When a page teaches a skill you can be graded on, a lab comes right after it. A lab gives you a short task in a fresh cluster and checks your result. Each module ends with a summary, and the section ends with a capstone lab and a short knowledge check.
+
+## By the end of this section
+
+You will be able to:
+
+- find the CNI configuration and plugin binaries on a node and say which file the runtime uses;
+- read a `.conflist` file and predict the order of the plugin calls for `ADD`, `DEL` and `CHECK`;
+- remove a stale configuration file that hides the working one;
+- explain why a node reports `NotReady` and which pods still run without a network plugin;
+- install flannel from a pinned manifest and prove that pods on different nodes reach each other;
+- add the `bandwidth` plugin to the flannel chain, roll it out to every node and give a pod a bandwidth limit.

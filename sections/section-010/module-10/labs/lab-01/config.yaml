@@ -1,12 +1,11 @@
-# yaml-language-server: $schema=https://cli.astrona.io/schema/lab-config.schema.json
-# Record The CNI Configuration Of The Nodes (LAB). UNTESTED: static checks only. Graded against the live cluster.
 apiVersion: astrona.io/v1
 metadata:
   name: ats-083-lab-010-01-01
   docs:
-    prerequisites: prerequisites.md
-    question: question.md
-    solution: solution.md
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
 runtime:
   type: kind
   kind:
@@ -18,32 +17,43 @@ runtime:
       podSubnet: 10.244.0.0/16
 bootstrap:
   init:
-  - name: seed-environment
-    description: "Two-node kind cluster with flannel installed as the network plugin, plus the `probe` Service, the `shuttle` pod and the `drifter` pod. No evidence ConfigMap exists."
+  - name: seed-lab
     type: file
     source: bootstrap/setup.sh
-testing:
-  init:
-  - name: apply-reference-solution
-    description: Apply the reference solution
-    type: file
-    source: solution/apply.sh
-validation:
-  scripts:
-  - name: conf-file-recorded
-    description: "The report names the file that flannel writes into the CNI configuration directory"
-    type: file
-    source: validation/validate-conf-file-recorded.sh
-    hint: "Read the last argument of the init container install-cni in the DaemonSet kube-flannel-ds, and keep only the file name."
-  - name: network-name-recorded
-    description: "The report holds the network name from the flannel CNI configuration"
-    type: file
-    source: validation/validate-network-name-recorded.sh
-    hint: "Read the key cni-conf.json of the ConfigMap kube-flannel-cfg in kube-flannel and take its name field."
-  - name: plugin-types-recorded
-    description: "The report lists the plugin types of the chain in order"
-    type: file
-    source: validation/validate-plugin-types-recorded.sh
-    hint: "List the type field of each entry in plugins in cni-conf.json, in order, separated by commas."
 teardown:
   keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: worker-config
+    description: The first CNI configuration file in name order on the worker node is 10-flannel.conflist, with the plugins flannel and portmap
+    type: file
+    source: validation/validate-worker-config.sh
+    points: 1
+  - name: stale-config-kept
+    description: The stale file 05-old-net.conflist is no longer in /etc/cni/net.d on the worker and is kept unchanged in /root/cni-backup
+    type: file
+    source: validation/validate-stale-config-kept.sh
+    points: 1
+  - name: shuttle-running
+    description: The shuttle pod runs on the worker node with an address from the pod range of that node
+    type: file
+    source: validation/validate-shuttle-running.sh
+    points: 1
+  - name: probe-reached
+    description: The shuttle pod on the worker node gets HTTP 200 from the probe Service, whose pod runs on the control-plane node
+    type: file
+    source: validation/validate-probe-reached.sh
+    points: 1

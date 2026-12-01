@@ -1,8 +1,3 @@
----
-draft: true
-exam_objectives:
-- Installing and Configuring CNI Plugins
----
 # Why Nodes Stay NotReady Without A Plugin
 
 A Kubernetes cluster is useful only when pods can start, and a pod can only start when its sandbox has a network. On a fresh cluster with no network plugin, that is not possible. The cluster still answers `kubectl` commands, so it looks alive. This part shows the symptoms in the order you meet them, explains which component produces each one, and explains why some pods run even though no pod network exists.
@@ -27,7 +22,6 @@ The diagram shows the chain. The runtime reports its state to the kubelet, the k
 
 Start with the nodes.
 
-<!-- astrona:playground:renew -->
 ```sh
 kubectl get nodes
 ```

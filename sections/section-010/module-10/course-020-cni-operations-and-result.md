@@ -1,8 +1,3 @@
----
-draft: true
-exam_objectives:
-- Installing and Configuring CNI Plugins
----
 # The CNI Operations And Their Result
 
 A CNI plugin is a plain executable file. It has no server, no port and no state in the Kubernetes API. The container runtime starts it, tells it what to do, reads its answer and lets it exit. This part explains the contract of that single call: what the runtime sets, what the plugin reads, what it returns and how the flannel plugin turns the call into a bridge, an address and a route.
@@ -16,7 +11,7 @@ The CNI specification defines the operation as the value of the environment vari
 - `CHECK` asks the plugin to confirm that the container is still connected as `ADD` reported. The plugin exits with a non-zero code if it is not.
 - `VERSION` asks which versions of the specification the plugin supports. It needs no network namespace.
 
-Newer versions of the specification add `STATUS` and `GC`. `STATUS` asks whether the plugin can serve `ADD` calls now. `GC` asks the plugin to clean up resources that belong to containers that no longer exist. The two operations are optional for a runtime to call, and the rest of this part uses `ADD` and `DEL`.
+Version 1.1.0 of the specification adds `GC` and `STATUS`, which act on the whole network instead of one container. This part follows one pod, so it uses `ADD` and `DEL`.
 
 ## What the runtime sends
 
@@ -73,13 +68,12 @@ The next block shows the shape of a result. The values are an example to show th
 }
 ```
 
-On failure the plugin exits with a non-zero code and prints an error object with `cniVersion`, `code`, `msg` and optional `details` fields. Codes 0 to 99 are reserved for well-known errors. For example, code 7 means the network configuration is invalid, and code 11 means the runtime should try again later. A runtime that gets an error from `ADD` fails the pod sandbox, and the kubelet retries.
+On failure the plugin exits with a non-zero code and prints an error object with `cniVersion`, `code`, `msg` and optional `details` fields. A runtime that gets an error from `ADD` fails the pod sandbox, and the kubelet retries. The kubelet shows the `msg` text in the pod events, which is often the fastest way to find a broken plugin.
 
 ## How flannel handles an `ADD`
 
 The `flannel` binary is a small plugin that delegates. When it gets an `ADD`, it reads the file `/run/flannel/subnet.env` that the flannel pod on the same node writes. The file holds the network of the whole cluster and the range of this node. Print it from a node.
 
-<!-- astrona:playground:renew -->
 ```sh
 NODE="$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')"
 kubectl debug node/"$NODE" -it --image=busybox:1.37 -- cat /host/run/flannel/subnet.env
@@ -112,7 +106,7 @@ After `flannel` returns, the runtime calls `portmap` with that result as `prevRe
 
 When the pod stops, the runtime calls `DEL` in the reverse order: `portmap` first and `flannel` second. The `flannel` plugin passes `DEL` to `bridge`, and `host-local` frees the address.
 
-You now know what a call carries and returns. The open question is where the configuration comes from in the first place, because a node with no configuration file has no network at all.
+You now know what a single call carries and returns. The open question is how the runtime reads the whole configuration list: which version it speaks to the plugins, which fields it adds for each plugin and what happens when a call fails.
 
 ## Common pitfalls
 

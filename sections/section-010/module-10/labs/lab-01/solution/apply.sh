@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Reference solution. Run only by `astrona test`.
+# Reference solution: move the stale CNI configuration file on the worker node
+# into /root/cni-backup, then wait until the kubelet has created the network
+# of the shuttle pod through flannel. Run only by `astrona test`.
 set -euo pipefail
-conf_file="$(kubectl -n kube-flannel get daemonset kube-flannel-ds -o jsonpath='{.spec.template.spec.initContainers[?(@.name=="install-cni")].args[2]}')"
-conf_file="${conf_file##*/}"
-cni_conf="$(kubectl -n kube-flannel get configmap kube-flannel-cfg -o jsonpath='{.data.cni-conf\.json}')"
-network_name="$(printf '%s\n' "$cni_conf" | grep -m1 '"name"' | sed 's/.*"name": *"\([^"]*\)".*/\1/')"
-plugin_types="$(printf '%s\n' "$cni_conf" | grep '"type"' | sed 's/.*"type": *"\([^"]*\)".*/\1/' | paste -sd, -)"
-kubectl -n starfleet create configmap cni-evidence --from-literal=conf-file-name="$conf_file" --from-literal=network-name="$network_name" --from-literal=plugin-types="$plugin_types" --dry-run=client -o yaml | kubectl apply -f -
+context="${ASTRONA_KUBE_CONTEXT:-kind-astro-ats-083-lab-010-01-01}"
+if [[ "$(kubectl config current-context)" != "$context" ]]; then
+  printf 'Refusing to operate on another Kubernetes context\n' >&2
+  exit 1
+fi
+cluster="${ASTRONA_KIND_CLUSTER:-astro-ats-083-lab-010-01-01}"
+engine="${ASTRONA_CONTAINER_ENGINE:-podman}"
+"$engine" exec "$cluster-worker" sh -c 'mkdir -p /root/cni-backup && mv /etc/cni/net.d/05-old-net.conflist /root/cni-backup/'
+kubectl -n starfleet-083-010-01-01 wait --for=condition=Ready pod/shuttle --timeout=240s

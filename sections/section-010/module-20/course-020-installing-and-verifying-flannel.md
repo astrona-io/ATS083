@@ -1,8 +1,3 @@
----
-draft: true
-exam_objectives:
-- Installing and Configuring CNI Plugins
----
 # Installing And Verifying Flannel
 
 A node needs a CNI configuration file and a plugin binary, and only a pod on the node network can put them there. Flannel solves this with a DaemonSet that runs on every node and copies both files before it starts its main process. This part installs flannel from a pinned manifest, explains each object in it and then verifies the result at three levels: node status, pod addresses and traffic between nodes.
@@ -40,7 +35,6 @@ The diagram shows the objects of one pod. The init containers prepare the two di
 
 The command below downloads the manifest from the flannel release and applies it. Use the pinned release and do not edit it.
 
-<!-- astrona:playground:renew -->
 ```sh
 kubectl apply -f https://github.com/flannel-io/flannel/releases/download/v0.28.10/kube-flannel.yml
 ```
@@ -126,7 +120,7 @@ Remove the test pods when you finish.
 kubectl delete pod web-worker client-cp
 ```
 
-You have now installed a network plugin and checked it at three levels. The nodes are `Ready` because a configuration exists, pods get addresses because the plugin assigns them from the node range, and pods on different nodes reach each other because the overlay carries the traffic.
+You have now installed a network plugin and checked it at three levels. The nodes are `Ready` because a configuration exists, pods get addresses because the plugin assigns them from the node range, and pods on different nodes reach each other because the overlay carries the traffic. The open question is how to change the chain that flannel installed, because the file on each node is a copy that flannel writes again.
 
 ## Common pitfalls
 

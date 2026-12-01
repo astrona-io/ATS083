@@ -1,0 +1,59 @@
+apiVersion: astrona.io/v1
+metadata:
+  name: ats-083-lab-010-02-02
+  docs:
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
+runtime:
+  type: kind
+  kind:
+    image: kindest/node:v1.35.0@sha256:452d707d4862f52530247495d180205e029056831160e22870e37e3f6c1ac31f
+    nodes:
+      workers: 1
+    networking:
+      disableDefaultCNI: true
+      podSubnet: 10.244.0.0/16
+bootstrap:
+  init:
+  - name: seed-lab
+    type: file
+    source: bootstrap/setup.sh
+teardown:
+  keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: configmap-chain
+    description: cni-conf.json in the ConfigMap kube-flannel-cfg keeps the network name cbr0 and calls flannel, portmap and then bandwidth with the capability bandwidth set to true
+    type: file
+    source: validation/validate-configmap-chain.sh
+    points: 1
+  - name: node-conflist
+    description: /etc/cni/net.d/10-flannel.conflist on both nodes has the same chain of flannel, portmap and bandwidth
+    type: file
+    source: validation/validate-node-conflist.sh
+    points: 1
+  - name: limited-pod
+    description: The pod tender runs with the annotations kubernetes.io/ingress-bandwidth and kubernetes.io/egress-bandwidth set to 10M
+    type: file
+    source: validation/validate-limited-pod.sh
+    points: 1
+  - name: traffic-shaped
+    description: The node that runs tender has a tbf queue from the bandwidth plugin
+    type: file
+    source: validation/validate-traffic-shaped.sh
+    points: 1

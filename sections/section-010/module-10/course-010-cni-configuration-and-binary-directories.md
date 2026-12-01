@@ -1,8 +1,3 @@
----
-draft: true
-exam_objectives:
-- Installing and Configuring CNI Plugins
----
 # The CNI Configuration And Binary Directories
 
 When Kubernetes starts a pod, the pod sandbox has an empty network namespace. A network namespace is a Linux kernel object that holds its own network interfaces, routing table and firewall rules. Something must create an interface in that namespace and give it an address. That work belongs to a CNI plugin, and this part explains how the container runtime on a node finds the plugin and its settings before it calls it.
@@ -38,7 +33,6 @@ A network configuration has these top-level fields.
 - `cniVersion`: the version of the CNI specification the file follows.
 - `name`: the name of the network. The name is a label for the network, not a Kubernetes object.
 - `plugins`: the ordered list of plugin configurations in a `.conflist` file.
-- `disableCheck`: when true, the runtime must not call `CHECK` for this network.
 
 Each entry in `plugins` has a `type` field. The `type` is the file name of the binary that the runtime runs from the binary directory. The other fields of the entry are settings of that plugin. The next section reads a real file.
 
@@ -46,7 +40,6 @@ Each entry in `plugins` has a `type` field. The `type` is the file name of the b
 
 Flannel keeps its CNI configuration in a ConfigMap and copies it to every node. The ConfigMap `kube-flannel-cfg` in the namespace `kube-flannel` has the key `cni-conf.json`. Read it first.
 
-<!-- astrona:playground:renew -->
 ```sh
 kubectl -n kube-flannel get configmap kube-flannel-cfg -o jsonpath='{.data.cni-conf\.json}'
 ```

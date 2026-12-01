@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 360" width="840" height="360" role="img" aria-labelledby="title desc">
+  <title id="title">Order of the plugin calls in a network configuration list</title>
+  <desc id="desc">containerd reads 10-flannel.conflist. On ADD it calls flannel first and then portmap, which receives the flannel result as prevResult; the final result goes back to containerd. On DEL it calls portmap first and flannel last, each with the final ADD result as prevResult.</desc>
+  <style>
+    .box { fill: #f4f5f7; stroke: #5b6472; }
+    .ask { fill: #fff7e0; stroke: #b7791f; }
+    .ok { fill: #e3f5e8; stroke: #2f855a; }
+    .box, .ask, .ok { stroke-width: 1.5; }
+    .frame { fill: none; stroke: #9aa5b4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2933; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .label { font-size: 13px; font-weight: 600; fill: #7b8494; }
+    .strong { font-weight: 600; }
+    .line { fill: none; stroke: #7b8494; stroke-width: 1.5; }
+    .okline { fill: none; stroke: #2f855a; stroke-width: 1.75; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#7b8494" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="arrowok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#2f855a" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+
+  <rect class="ask" x="30" y="40" width="200" height="56" rx="8"/>
+  <text class="code strong" x="130" y="64" text-anchor="middle">containerd</text>
+  <text class="code" x="130" y="84" text-anchor="middle">10-flannel.conflist</text>
+
+  <rect class="frame" x="270" y="20" width="540" height="150" rx="10"/>
+  <text class="label" x="286" y="42">ADD: list order</text>
+  <rect class="box" x="300" y="70" width="150" height="44" rx="8"/>
+  <text class="code" x="375" y="97" text-anchor="middle">1. flannel</text>
+  <rect class="box" x="560" y="70" width="150" height="44" rx="8"/>
+  <text class="code" x="635" y="97" text-anchor="middle">2. portmap</text>
+  <path class="line" d="M230 68 H298" marker-end="url(#arrow)"/>
+  <path class="okline" d="M450 92 H558" marker-end="url(#arrowok)"/>
+  <text class="label" x="504" y="84" text-anchor="middle">prevResult</text>
+  <path class="okline" d="M635 114 V150 H130 V98" marker-end="url(#arrowok)"/>
+  <text class="label" x="380" y="143" text-anchor="middle">final result: interfaces, ips, routes</text>
+
+  <rect class="frame" x="270" y="190" width="540" height="150" rx="10"/>
+  <text class="label" x="286" y="212">DEL: reverse order</text>
+  <rect class="box" x="300" y="240" width="150" height="44" rx="8"/>
+  <text class="code" x="375" y="267" text-anchor="middle">1. portmap</text>
+  <rect class="box" x="560" y="240" width="150" height="44" rx="8"/>
+  <text class="code" x="635" y="267" text-anchor="middle">2. flannel</text>
+  <path class="line" d="M130 160 V262 H298" marker-end="url(#arrow)"/>
+  <path class="line" d="M450 262 H558" marker-end="url(#arrow)"/>
+  <text class="label" x="504" y="254" text-anchor="middle">next</text>
+  <text class="label" x="540" y="318" text-anchor="middle">each gets the final ADD result as prevResult</text>
+</svg>

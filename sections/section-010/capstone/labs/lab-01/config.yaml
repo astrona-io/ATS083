@@ -1,12 +1,11 @@
-# yaml-language-server: $schema=https://cli.astrona.io/schema/lab-config.schema.json
-# CNI Installation Capstone (LAB). UNTESTED: static checks only. Graded against the live cluster.
 apiVersion: astrona.io/v1
 metadata:
   name: ats-083-lab-010-cap
   docs:
-    prerequisites: prerequisites.md
-    question: question.md
-    solution: solution.md
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
 runtime:
   type: kind
   kind:
@@ -18,42 +17,43 @@ runtime:
       podSubnet: 10.244.0.0/16
 bootstrap:
   init:
-  - name: seed-environment
-    description: "Two-node kind cluster with the reference CNI plugins on every node and no network plugin. The nodes are NotReady and no workloads exist."
+  - name: seed-lab
     type: file
     source: bootstrap/setup.sh
-testing:
-  init:
-  - name: apply-reference-solution
-    description: Apply the reference solution
-    type: file
-    source: solution/apply.sh
-validation:
-  scripts:
-  - name: flannel-installed
-    description: "flannel runs on every node with the pinned image and the nodes are Ready"
-    type: file
-    source: validation/validate-flannel-installed.sh
-    hint: "Apply the manifest of flannel v0.28.10 without editing it and wait for the nodes."
-  - name: conf-file-recorded
-    description: "The report names the file that flannel writes into the CNI configuration directory"
-    type: file
-    source: validation/validate-conf-file-recorded.sh
-    hint: "Read the last argument of the init container install-cni and keep only the file name."
-  - name: backend-recorded
-    description: "The report holds the backend type from the flannel network configuration"
-    type: file
-    source: validation/validate-backend-recorded.sh
-    hint: "Read the key net-conf.json of the ConfigMap kube-flannel-cfg and take Backend.Type."
-  - name: ready-nodes-recorded
-    description: "The report holds the live number of Ready nodes"
-    type: file
-    source: validation/validate-ready-nodes-recorded.sh
-    hint: "Count the nodes whose Ready condition is True."
-  - name: probe-a-ready
-    description: "The pod probe-a in default is Ready and has an address from the pod network"
-    type: file
-    source: validation/validate-probe-a-ready.sh
-    hint: "Run podinfo ghcr.io/stefanprodan/podinfo:6.15.0 as a pod named probe-a in default and wait for it."
 teardown:
   keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: nodes-ready
+    description: Flannel v0.28.10 runs on both nodes and both nodes report the Ready condition
+    type: file
+    source: validation/validate-nodes-ready.sh
+    points: 1
+  - name: worker-config
+    description: 10-flannel.conflist is the only CNI configuration file in /etc/cni/net.d on the worker node
+    type: file
+    source: validation/validate-worker-config.sh
+    points: 1
+  - name: bandwidth-chain
+    description: The ConfigMap kube-flannel-cfg and 10-flannel.conflist on both nodes call flannel, portmap and then bandwidth with the capability bandwidth set to true
+    type: file
+    source: validation/validate-bandwidth-chain.sh
+    points: 1
+  - name: probe-ready
+    description: The pod probe runs and is ready on the worker node with an address from that node's pod range, the annotation kubernetes.io/ingress-bandwidth 10M and a tbf queue on the node
+    type: file
+    source: validation/validate-probe-ready.sh
+    points: 1

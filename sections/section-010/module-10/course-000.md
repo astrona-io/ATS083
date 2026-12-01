@@ -1,40 +1,40 @@
----
-draft: true
-exam_objectives:
-- Installing and Configuring CNI Plugins
----
 # How The Runtime Finds And Calls A CNI Plugin
 
-Kubernetes does not connect pods to a network. The container runtime on each node does it, and the runtime delegates the work to a program called a CNI plugin. The Container Network Interface (CNI) is the specification that describes how the runtime finds that program, what it passes to it and what the program must return. This module explains the files and the calls, so that you can read a node and say which plugin runs, in which order and with which settings.
+Kubernetes does not connect pods to a network itself. The container runtime on each node does it, and the runtime hands the work to a program called a CNI plugin. The Container Network Interface (CNI) is the specification that says how the runtime finds that program, what it passes to it and what the program must return.
 
-Keep one sentence in mind: **the runtime reads a configuration file to learn which plugin to run, and it runs the plugin binary once for every pod network change.** You will read the real configuration that flannel installs, and you will follow the fields the runtime sends to a plugin and the fields the plugin sends back.
+When a pod stays in `ContainerCreating` with a network error, the answer is almost never in the Kubernetes API. It is in two directories on the node and in the rules the runtime follows when it reads them. This module teaches you to read those files and calls, so that you can say which plugin runs on a node, in which order and with which settings.
 
-The module has two parts. The first part covers where the configuration files and the plugin binaries live and how the runtime chooses between several files. The second part covers the operations the runtime calls, the environment variables and the result a plugin returns.
+## What you will learn
 
-## Learning objectives
+After this module, you can:
 
-After this module you can:
+- name the directories `/etc/cni/net.d` and `/opt/cni/bin` and say what each one holds;
+- explain how the runtime chooses between several configuration files, and fix a node where a stale file wins;
+- name the operations `ADD`, `DEL`, `CHECK`, `VERSION`, `GC` and `STATUS`, and the environment variables of a call;
+- read a network configuration list: the version fields, the network name, the plugin order, `capabilities` and `prevResult`;
+- read a plugin result and an error object, and say what the common error codes mean.
 
-- Name the directories `/etc/cni/net.d` and `/opt/cni/bin` and say what each holds.
-- Explain the difference between a `.conf` file and a `.conflist` file.
-- Explain how the runtime orders configuration files and how a chain of plugins passes a result along.
-- Name the CNI operations `ADD`, `DEL`, `CHECK` and `VERSION`, and the environment variables of a call.
-- Read the plugin chain, the network name and the installed file name of flannel from a live cluster.
+## How the module is laid out
+
+You start with **The CNI Configuration And Binary Directories**, which shows where the files live, how flannel puts them there and why the first file in name order wins. A lab follows right after it, on a node that has a stale configuration file. **The CNI Operations And Their Result** then follows one call from the runtime to the plugin and back. **The Network Configuration List And Versions** closes the module with the rules for versions, chaining, delegation, garbage collection and errors.
 
 ## Before you start
 
-You need Kubernetes basics: pods, DaemonSets, ConfigMaps, namespaces and the commands `kubectl get` and `kubectl describe`.
+You should know the Kubernetes basics: pods, DaemonSets, ConfigMaps and namespaces. You should also be able to use `kubectl get`, `kubectl describe` and `kubectl exec`.
 
-Your playground is a two-node kind cluster running Kubernetes 1.35. A cluster node is a machine that runs pods. The cluster has no default network plugin from kind. The playground installs the reference CNI plugins and flannel, and it creates the example workloads.
+## Your playground
+
+Your playground is a `kind` cluster with two nodes that runs Kubernetes v1.35. A node is a machine that runs pods. The cluster was created without kind's default network plugin. The playground installs the reference CNI plugins v1.9.1 on both nodes, installs flannel v0.28.10 and starts these workloads:
 
 | Namespace | Object | What it is |
 | --- | --- | --- |
-| `kube-flannel` | DaemonSet `kube-flannel-ds` | The flannel pods, one per node |
-| `kube-flannel` | ConfigMap `kube-flannel-cfg` | The CNI configuration and the network configuration of flannel |
-| `starfleet` | Deployment `probe` and Service `probe` | A small HTTP server on port 9898 |
-| `starfleet` | Pod `shuttle` | A client pod with `curl` |
-| `outpost` | Pod `drifter` | A client pod with `curl` in another namespace |
+| `kube-system` | `cni-plugins` DaemonSet | Copies the reference CNI plugins to `/opt/cni/bin` on every node |
+| `kube-flannel` | `kube-flannel-ds` DaemonSet | The flannel pods, one per node |
+| `kube-flannel` | `kube-flannel-cfg` ConfigMap | The CNI configuration list and the network settings of flannel |
+| `starfleet` | `probe` Deployment and Service | A small web server on port 9898 |
+| `starfleet` | `shuttle` pod | A client pod with `curl` |
+| `outpost` | `drifter` pod | A client pod with `curl`, in another namespace |
 
-`kubectl` already points at the playground cluster. Launch the playground now and keep it running while you read the parts:
+`kubectl` already points at the playground cluster. Start your playground now and keep it running while you read:
 
 <!-- astrona:playground -->

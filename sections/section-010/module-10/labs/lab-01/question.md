@@ -1,24 +1,10 @@
----
-draft: true
-exam_objectives:
-- Installing and Configuring CNI Plugins
----
-# Record The CNI Configuration Of The Nodes
+# Remove A Stale CNI Configuration From A Node
 
-Solve this question on: `terminal`
+In namespace `starfleet-083-010-01-01`, the pod `shuttle` on the worker node stays in `ContainerCreating`. A leftover file in the worker node's CNI configuration directory makes the container runtime call a plugin that is not installed.
 
-The platform team wants a short record of how the nodes of the cluster are set up for pod networking. The cluster uses flannel. Read the values from the live cluster. Do not guess them.
+1. Make `10-flannel.conflist` the first CNI configuration file in `/etc/cni/net.d` on the worker node. It must still call `flannel` and then `portmap`.
+2. Keep the stale file: move `05-old-net.conflist` unchanged to `/root/cni-backup/` on the worker node.
+3. Get `shuttle` running on the worker node with an address from that node's pod range.
+4. `shuttle` must get HTTP 200 from the Service `probe` on port 9898.
 
-Connect to the cluster first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
-
-```sh
-export KUBECONFIG="$(astrona kubeconfig ats-083-lab-010-01-01)"
-```
-
-Create the ConfigMap `cni-evidence` in the namespace `starfleet` with these three keys:
-
-1. `conf-file-name`: the file name (without directory) that the init container `install-cni` of the DaemonSet `kube-flannel-ds` writes into the CNI configuration directory of each node.
-2. `network-name`: the value of the field `name` in the CNI configuration that flannel installs. The configuration is the key `cni-conf.json` of the ConfigMap `kube-flannel-cfg` in `kube-flannel`.
-3. `plugin-types`: the `type` of every plugin in the same configuration, in the order the runtime runs them, separated by commas and without spaces.
-
-The grader reads the same values from the live API and compares them with your ConfigMap. Do not change any object in `kube-flannel`.
+Do not change the flannel ConfigMap, the flannel DaemonSet or the `probe` Deployment, and do not move `shuttle` to another node.
