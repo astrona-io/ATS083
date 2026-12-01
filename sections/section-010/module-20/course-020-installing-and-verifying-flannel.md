@@ -10,7 +10,7 @@ Flannel does not decide the ranges. The Kubernetes controller manager assigns ea
 
 ## The objects in the manifest
 
-The manifest of flannel v0.28.10 has these objects.
+The manifest of flannel v0.28.11 has these objects.
 
 - A Namespace `kube-flannel` with the label `pod-security.kubernetes.io/enforce: privileged`, because the pods use host networking.
 - A ServiceAccount `flannel`, a ClusterRole and a ClusterRoleBinding. The role lets flannel get pods, read nodes and patch `nodes/status`.
@@ -36,7 +36,7 @@ The diagram shows the objects of one pod. The init containers prepare the two di
 The command below downloads the manifest from the flannel release and applies it. Use the pinned release and do not edit it.
 
 ```sh
-kubectl apply -f https://github.com/flannel-io/flannel/releases/download/v0.28.10/kube-flannel.yml
+kubectl apply -f https://github.com/flannel-io/flannel/releases/download/v0.28.11/kube-flannel.yml
 ```
 
 The command prints one line for each object it creates. Wait for the DaemonSet to finish its rollout.

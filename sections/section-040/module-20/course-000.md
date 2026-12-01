@@ -23,7 +23,7 @@ You should know the Kubernetes basics: pods, labels, Services, and the commands 
 
 ## Your playground
 
-Your playground is a `kind` cluster with two nodes that runs Kubernetes v1.35 with the flannel network plugin. Everything works at the start. The cluster already runs these workloads:
+Your playground is a `kind` cluster with two nodes that runs Kubernetes v1.37 with the flannel network plugin. Everything works at the start. The cluster already runs these workloads:
 
 | Namespace | Object | What it is |
 | --- | --- | --- |

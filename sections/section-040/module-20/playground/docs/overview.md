@@ -1,6 +1,6 @@
 # Playground Guide: Troubleshooting Pod-to-Pod Connectivity
 
-This playground is a `kind` cluster with two nodes, Kubernetes v1.35 and the flannel network plugin. Everything works at the start. There is no task and no grading. Each lesson page tells you which commands to run.
+This playground is a `kind` cluster with two nodes, Kubernetes v1.37 and the flannel network plugin. Everything works at the start. There is no task and no grading. Each lesson page tells you which commands to run.
 
 Connect to it first:
 

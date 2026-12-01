@@ -29,7 +29,7 @@ You should know the Kubernetes basics: pods, namespaces, labels and Services. Yo
 
 ## Your playground
 
-Your playground is a `kind` cluster with two nodes that runs Kubernetes v1.35 with the flannel network plugin. CoreDNS runs normally. The cluster already runs these workloads:
+Your playground is a `kind` cluster with two nodes that runs Kubernetes v1.37 with the flannel network plugin. CoreDNS runs normally. The cluster already runs these workloads:
 
 | Namespace | Object | What it is |
 | --- | --- | --- |

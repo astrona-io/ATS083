@@ -24,7 +24,7 @@ You should know how Multus calls the default network and the additional networks
 
 ## Your playground
 
-Your playground is a two-node `kind` cluster that runs Kubernetes v1.35 with flannel v0.28.10 and Multus v4.3.1. Two pods in it cannot start because their attachments are broken.
+Your playground is a two-node `kind` cluster that runs Kubernetes v1.37 with flannel v0.28.11 and Multus v4.3.2. Two pods in it cannot start because their attachments are broken.
 
 | Namespace | Object | What it is |
 | --- | --- | --- |

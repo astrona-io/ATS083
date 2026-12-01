@@ -19,7 +19,7 @@ Both nodes are `NotReady`. The kubelet reports that the container runtime networ
 The release manifest creates the namespace `kube-flannel`, the ServiceAccount and RBAC rules, the ConfigMap `kube-flannel-cfg` and the DaemonSet `kube-flannel-ds`. The DaemonSet uses `hostNetwork: true` and tolerates every `NoSchedule` taint, so its pods start on nodes that have no pod network yet.
 
 ```sh
-kubectl apply -f https://github.com/flannel-io/flannel/releases/download/v0.28.10/kube-flannel.yml
+kubectl apply -f https://github.com/flannel-io/flannel/releases/download/v0.28.11/kube-flannel.yml
 kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=300s
 ```
 

@@ -712,9 +712,9 @@ modules:
     - secondary-interface
     resources:
     - name: "Multus quickstart"
-      url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.1/docs/quickstart.md
+      url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.2/docs/quickstart.md
     - name: "Multus how to use"
-      url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.1/docs/how-to-use.md
+      url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.2/docs/how-to-use.md
     - name: "CNI bridge plugin"
       url: https://www.cni.dev/plugins/current/main/bridge/
   - type: reading
@@ -746,7 +746,7 @@ modules:
     - secondary-interface
     resources:
     - name: "Multus how to use"
-      url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.1/docs/how-to-use.md
+      url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.2/docs/how-to-use.md
     - name: "CNI macvlan plugin"
       url: https://www.cni.dev/plugins/current/main/macvlan/
     - name: "CNI static IPAM plugin"
@@ -792,7 +792,7 @@ modules:
     - network-attachment-definition
     resources:
     - name: "Multus how to use"
-      url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.1/docs/how-to-use.md
+      url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.2/docs/how-to-use.md
     - name: "CNI bridge plugin"
       url: https://www.cni.dev/plugins/current/main/bridge/
   - type: reading
@@ -824,7 +824,7 @@ modules:
     - troubleshooting
     resources:
     - name: "Multus how to use"
-      url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.1/docs/how-to-use.md
+      url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.2/docs/how-to-use.md
     - name: "CNI bridge plugin"
       url: https://www.cni.dev/plugins/current/main/bridge/
   - type: reading

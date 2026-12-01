@@ -9,7 +9,7 @@ metadata:
 runtime:
   type: kind
   kind:
-    image: kindest/node:v1.35.0@sha256:452d707d4862f52530247495d180205e029056831160e22870e37e3f6c1ac31f
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
     nodes:
       workers: 1
     networking:
@@ -38,7 +38,7 @@ testing:
 validation:
   scripts:
   - name: nodes-ready
-    description: Flannel v0.28.10 runs on both nodes and both nodes report the Ready condition
+    description: Flannel v0.28.11 runs on both nodes and both nodes report the Ready condition
     type: file
     source: validation/validate-nodes-ready.sh
     points: 1

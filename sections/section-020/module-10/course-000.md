@@ -26,7 +26,7 @@ You should know the Kubernetes basics: pods, nodes, namespaces and Services. You
 
 ## Your playground
 
-Your playground is a two-node `kind` cluster that runs Kubernetes v1.35 with flannel v0.28.10 as the network plugin. The cluster pod network is `10.244.0.0/16`, and the cluster has IPv4 only. It already runs these workloads:
+Your playground is a two-node `kind` cluster that runs Kubernetes v1.37 with flannel v0.28.11 as the network plugin. The cluster pod network is `10.244.0.0/16`, and the cluster has IPv4 only. It already runs these workloads:
 
 | Namespace | Object | What it is |
 | --- | --- | --- |

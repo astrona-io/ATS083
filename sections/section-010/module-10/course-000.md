@@ -24,7 +24,7 @@ You should know the Kubernetes basics: pods, DaemonSets, ConfigMaps and namespac
 
 ## Your playground
 
-Your playground is a `kind` cluster with two nodes that runs Kubernetes v1.35. A node is a machine that runs pods. The cluster was created without kind's default network plugin. The playground installs the reference CNI plugins v1.9.1 on both nodes, installs flannel v0.28.10 and starts these workloads:
+Your playground is a `kind` cluster with two nodes that runs Kubernetes v1.37. A node is a machine that runs pods. The cluster was created without kind's default network plugin. The playground installs the reference CNI plugins v1.9.1 on both nodes, installs flannel v0.28.11 and starts these workloads:
 
 | Namespace | Object | What it is |
 | --- | --- | --- |

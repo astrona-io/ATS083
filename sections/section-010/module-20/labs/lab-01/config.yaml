@@ -9,7 +9,7 @@ metadata:
 runtime:
   type: kind
   kind:
-    image: kindest/node:v1.35.0@sha256:452d707d4862f52530247495d180205e029056831160e22870e37e3f6c1ac31f
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
     nodes:
       workers: 1
     networking:
@@ -38,7 +38,7 @@ testing:
 validation:
   scripts:
   - name: flannel-running
-    description: The flannel DaemonSet kube-flannel-ds runs the image ghcr.io/flannel-io/flannel:v0.28.10 on both nodes and uses the pod network 10.244.0.0/16
+    description: The flannel DaemonSet kube-flannel-ds runs the image ghcr.io/flannel-io/flannel:v0.28.11 on both nodes and uses the pod network 10.244.0.0/16
     type: file
     source: validation/validate-flannel-running.sh
     points: 1

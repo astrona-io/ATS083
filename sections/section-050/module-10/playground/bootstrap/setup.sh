@@ -18,13 +18,13 @@ work_directory="$(mktemp -d)"
 trap 'rm -rf "$work_directory"' EXIT
 kubectl apply -f "$bootstrap_directory/manifests/cni-plugins.yaml"
 kubectl -n kube-system rollout status daemonset/cni-plugins --timeout=300s
-download_checked "https://github.com/flannel-io/flannel/releases/download/v0.28.10/kube-flannel.yml" "393bdbce53eb50c8eb97dd513b218518b7d6e7985dc7b889be956e112a711084" "$work_directory/kube-flannel.yml"
+download_checked "https://github.com/flannel-io/flannel/releases/download/v0.28.11/kube-flannel.yml" "bc9e5462c8d09ee79d5bf29cefd9e31a6da109fbdebc358cca957d4ea0328133" "$work_directory/kube-flannel.yml"
 kubectl apply -f "$work_directory/kube-flannel.yml"
 kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=300s
 kubectl wait --for=condition=Ready nodes --all --timeout=180s
 kubectl -n kube-system rollout status deployment/coredns --timeout=300s
-download_checked "https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-cni/v4.3.1/deployments/multus-daemonset.yml" "bd618d23a957729071ec81dcef740ffc03a5916102137afa6114d31a5d187843" "$work_directory/multus-daemonset.yml"
-sed 's#multus-cni:snapshot#multus-cni:v4.3.1#' "$work_directory/multus-daemonset.yml" | kubectl apply -f -
+download_checked "https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-cni/v4.3.2/deployments/multus-daemonset.yml" "801f63ecb8891a24a48116570b843dfdae6472478cf943f57bb620c2f8399a43" "$work_directory/multus-daemonset.yml"
+sed 's#multus-cni:snapshot#multus-cni:v4.3.2#' "$work_directory/multus-daemonset.yml" | kubectl apply -f -
 kubectl -n kube-system rollout status daemonset/kube-multus-ds --timeout=300s
 kubectl apply -f "$bootstrap_directory/manifests/start.yaml"
 kubectl -n starfleet rollout status deployment/probe --timeout=180s

@@ -25,7 +25,7 @@ Inside the node shell, run `ls -1 /etc/cni/net.d` and `cat /etc/cni/net.d/05-old
 In a second terminal, apply the release manifest:
 
 ```sh
-kubectl apply -f https://github.com/flannel-io/flannel/releases/download/v0.28.10/kube-flannel.yml
+kubectl apply -f https://github.com/flannel-io/flannel/releases/download/v0.28.11/kube-flannel.yml
 kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=300s
 ```
 

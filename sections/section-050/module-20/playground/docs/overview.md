@@ -1,6 +1,6 @@
 # Overview: Troubleshooting Secondary Interfaces (Playground)
 
-This is a playground, not a lab. It starts a fresh two-node kind cluster (Kubernetes v1.35.0) with flannel v0.28.10 as the default network and Multus v4.3.1, creates the example workloads and two broken pods, and waits. There is no task, no `astrona submit` and no pass or fail.
+This is a playground, not a lab. It starts a fresh two-node kind cluster (Kubernetes v1.37.0) with flannel v0.28.11 as the default network and Multus v4.3.2, creates the example workloads and two broken pods, and waits. There is no task, no `astrona submit` and no pass or fail.
 
 Connect to it first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
 

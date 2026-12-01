@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reference solution: install flannel v0.28.10, add the bandwidth plugin to
+# Reference solution: install flannel v0.28.11, add the bandwidth plugin to
 # its chain, restart flannel so both nodes get the new list, move the stale
 # CNI configuration file on the worker node out of /etc/cni/net.d and start probe there with an
 # ingress bandwidth limit. Run only by `astrona test`.
@@ -12,7 +12,7 @@ fi
 cluster="${ASTRONA_KIND_CLUSTER:-astro-ats-083-lab-010-cap}"
 engine="${ASTRONA_CONTAINER_ENGINE:-podman}"
 solution_directory="$(cd "$(dirname "$0")" && pwd)"
-kubectl apply -f https://github.com/flannel-io/flannel/releases/download/v0.28.10/kube-flannel.yml
+kubectl apply -f https://github.com/flannel-io/flannel/releases/download/v0.28.11/kube-flannel.yml
 kubectl apply -f "$solution_directory/configmap-kube-flannel-cfg.yaml"
 kubectl -n kube-flannel rollout restart daemonset/kube-flannel-ds
 kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=300s

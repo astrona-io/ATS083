@@ -4,7 +4,7 @@ exam_objectives:
 ---
 # Starting Environment
 
-The cluster has two nodes: a control-plane node and a worker node. Flannel v0.28.10 runs in the namespace `kube-flannel`, and kube-proxy runs in its default iptables mode on both nodes.
+The cluster has two nodes: a control-plane node and a worker node. Flannel v0.28.11 runs in the namespace `kube-flannel`, and kube-proxy runs in its default iptables mode on both nodes.
 
 The namespace `starfleet-083-030-02-01` runs the Deployment `probe` (podinfo on TCP port 9898), the Service `probe` on port 9898 and the pod `shuttle` (a curl client). All of them run on the worker node.
 

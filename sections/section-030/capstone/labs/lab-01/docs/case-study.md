@@ -4,7 +4,7 @@ exam_objectives:
 ---
 # Starting Environment
 
-The cluster has two nodes: a control-plane node and a worker node. Flannel v0.28.10 runs in the namespace `kube-flannel`, and kube-proxy runs in its default iptables mode on both nodes. The kind node image has `ip`, `iptables`, `nft`, `crictl` and `nsenter`, but no `tcpdump`.
+The cluster has two nodes: a control-plane node and a worker node. Flannel v0.28.11 runs in the namespace `kube-flannel`, and kube-proxy runs in its default iptables mode on both nodes. The kind node image has `ip`, `iptables`, `nft`, `crictl` and `nsenter`, but no `tcpdump`.
 
 The namespace `starfleet-083-030-cap` runs the Deployment `probe` (podinfo on TCP port 9898), the Service `probe` on port 9898 and the pod `shuttle` (a curl client, container `client`, without the `NET_ADMIN` capability). All of them run on the worker node.
 

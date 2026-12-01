@@ -27,7 +27,7 @@ You should know the Kubernetes basics: Services, EndpointSlices, DaemonSets and 
 
 ## Your playground
 
-Your playground is a `kind` cluster with two nodes that runs Kubernetes v1.35 with flannel v0.28.10. kube-proxy runs on each node in its default iptables mode. The cluster already runs these workloads:
+Your playground is a `kind` cluster with two nodes that runs Kubernetes v1.37 with flannel v0.28.11. kube-proxy runs on each node in its default iptables mode. The cluster already runs these workloads:
 
 | Namespace | Object | What it is |
 | --- | --- | --- |

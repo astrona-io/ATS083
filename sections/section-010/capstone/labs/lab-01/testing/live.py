@@ -7,7 +7,7 @@ expected_types = ['flannel', 'portmap', 'bandwidth']
 def flannel():
     daemonset = get('daemonset', 'kube-flannel-ds', 'kube-flannel')
     images = [container['image'] for container in daemonset['spec']['template']['spec']['containers']]
-    assert images == ['ghcr.io/flannel-io/flannel:v0.28.10'], 'kube-flannel-ds must run ghcr.io/flannel-io/flannel:v0.28.10'
+    assert images == ['ghcr.io/flannel-io/flannel:v0.28.11'], 'kube-flannel-ds must run ghcr.io/flannel-io/flannel:v0.28.11'
     status = daemonset.get('status', {})
     desired = status.get('desiredNumberScheduled', 0)
     assert desired >= 2 and status.get('numberReady', 0) == desired, 'kube-flannel-ds must be ready on both nodes'

@@ -69,7 +69,7 @@ The list holds `multus` next to `bridge`, `host-local` and the other plugins tha
 
 ## The thin plugin and the API
 
-Multus v4 has a thin plugin design. The binary on the node is small: it takes the call from the runtime, reads the pod from the API with the kubeconfig that the installer wrote, and calls the delegates. The playground installs this form from the DaemonSet file of version v4.3.1. A second design exists, called thick, in which a long-running daemon does the work. The annotation syntax and the objects are the same in both, so the rest of this module applies to both.
+Multus v4 has a thin plugin design. The binary on the node is small: it takes the call from the runtime, reads the pod from the API with the kubeconfig that the installer wrote, and calls the delegates. The playground installs this form from the DaemonSet file of version v4.3.2. A second design exists, called thick, in which a long-running daemon does the work. The annotation syntax and the objects are the same in both, so the rest of this module applies to both.
 
 ## What stays the same
 

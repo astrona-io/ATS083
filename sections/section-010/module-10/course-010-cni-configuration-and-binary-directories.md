@@ -44,7 +44,7 @@ Flannel keeps its CNI configuration in a ConfigMap and copies it to every node. 
 kubectl -n kube-flannel get configmap kube-flannel-cfg -o jsonpath='{.data.cni-conf\.json}'
 ```
 
-The command prints this JSON from the flannel v0.28.10 manifest:
+The command prints this JSON from the flannel v0.28.11 manifest:
 
 ```json
 {

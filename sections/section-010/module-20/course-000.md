@@ -24,7 +24,7 @@ You should know the Kubernetes basics: pods, DaemonSets, ConfigMaps, namespaces,
 
 ## Your playground
 
-Your playground is a `kind` cluster with two nodes that runs Kubernetes v1.35. It was created without a network plugin, so `/etc/cni/net.d` is empty on both nodes and both nodes are `NotReady`. You install flannel yourself while you read. The cluster has no example workloads; you create test pods when a step needs them.
+Your playground is a `kind` cluster with two nodes that runs Kubernetes v1.37. It was created without a network plugin, so `/etc/cni/net.d` is empty on both nodes and both nodes are `NotReady`. You install flannel yourself while you read. The cluster has no example workloads; you create test pods when a step needs them.
 
 | Namespace or node | Object | What it is |
 | --- | --- | --- |

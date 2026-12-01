@@ -25,7 +25,7 @@ You should know pods, annotations and namespaces, and know that the container ru
 
 ## Your playground
 
-Your playground is a two-node `kind` cluster that runs Kubernetes v1.35 with flannel v0.28.10 as the default network and Multus v4.3.1. The cluster already runs these workloads:
+Your playground is a two-node `kind` cluster that runs Kubernetes v1.37 with flannel v0.28.11 as the default network and Multus v4.3.2. The cluster already runs these workloads:
 
 | Namespace | Object | What it is |
 | --- | --- | --- |

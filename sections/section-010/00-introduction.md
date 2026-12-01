@@ -15,7 +15,7 @@ The section moves from a single plugin call up to a whole cluster:
 
 ## How this section works
 
-Each module has its own playground: a private two-node `kind` cluster that runs Kubernetes v1.35. Start it from the first page of the module and keep it running while you read, because every page has commands to try.
+Each module has its own playground: a private two-node `kind` cluster that runs Kubernetes v1.37. Start it from the first page of the module and keep it running while you read, because every page has commands to try.
 
 When a page teaches a skill you can be graded on, a lab comes right after it. A lab gives you a short task in a fresh cluster and checks your result. Each module ends with a summary, and the section ends with a capstone lab and a short knowledge check.
 

@@ -345,14 +345,14 @@ authors are still running every lab until they all pass.
 ### Environment plans and versions
 
 Every lab and playground starts a two-node kind cluster
-(`kindest/node:v1.35.0`, pinned by digest) with `disableDefaultCNI: true` and
+(`kindest/node:v1.37.0`, the kind v0.33.0 default, pinned by digest) with `disableDefaultCNI: true` and
 `podSubnet: 10.244.0.0/16`. The bootstrap installs the reference CNI plugins
 v1.9.1 on every node with the `cni-plugins` DaemonSet in `kube-system`,
 because the kind node image has only `host-local`, `loopback`, `ptp` and
-`portmap`. It then installs flannel v0.28.10 from a checksum-verified
+`portmap`. It then installs flannel v0.28.11 from a checksum-verified
 manifest (namespace `kube-flannel`, DaemonSet `kube-flannel-ds`, ConfigMap
 `kube-flannel-cfg`), except where installing flannel is the task. Section 050
-adds Multus v4.3.1. Example workloads use `ghcr.io/stefanprodan/podinfo:6.15.0`
+adds Multus v4.3.2. Example workloads use `ghcr.io/stefanprodan/podinfo:6.15.0`
 (port 9898) and `curlimages/curl:8.22.0`. Flannel does not enforce
 NetworkPolicy, so no lab depends on it. The environment files are edited
 directly; there is no generator in the repository.
