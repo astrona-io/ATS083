@@ -375,6 +375,18 @@ adds Multus v4.3.2. Example workloads use `ghcr.io/stefanprodan/podinfo:6.15.0`
 NetworkPolicy, so no lab depends on it. The environment files are edited
 directly; there is no generator in the repository.
 
+flannel (since v0.25) exits at start with `Failed to check br_netfilter` when
+`/proc/sys/net/bridge/bridge-nf-call-iptables` is missing, and recent Docker
+hosts (the GitHub runners among them) no longer load the `br_netfilter`
+kernel module. Every bootstrap therefore runs
+`"$engine" exec "$cluster-control-plane" sh -c 'test -e /proc/sys/net/bridge/bridge-nf-call-iptables || modprobe br_netfilter'`
+after the `cni-plugins` rollout and before flannel is installed. The kind
+nodes share the host kernel and mount `/lib/modules`, so one load covers both
+nodes and any later flannel install by the student or the reference solution.
+Keep this step in every new environment. Downloads in the bootstraps and the
+`cni-plugins` DaemonSet use `curl --retry 5 --retry-all-errors`, because
+GitHub release downloads sometimes fail once with an unusual status code.
+
 Every lab and playground `config.yaml` lists `runtime.kind.preloadImages`, so
 kind loads each image into the nodes before the bootstrap runs and no start
 waits on (or is rate-limited by) a registry pull. List every image the

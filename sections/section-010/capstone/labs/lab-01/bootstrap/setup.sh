@@ -13,5 +13,10 @@ engine="${ASTRONA_CONTAINER_ENGINE:-podman}"
 bootstrap_directory="$(cd "$(dirname "$0")" && pwd)"
 kubectl apply -f "$bootstrap_directory/manifests/cni-plugins.yaml"
 kubectl -n kube-system rollout status daemonset/cni-plugins --timeout=300s
+# flannel exits at start when /proc/sys/net/bridge/bridge-nf-call-iptables
+# is missing. The kind nodes share the host kernel and mount /lib/modules,
+# so load the br_netfilter module once from the control-plane node.
+"$engine" exec "$cluster-control-plane" sh -c \
+  'test -e /proc/sys/net/bridge/bridge-nf-call-iptables || modprobe br_netfilter'
 "$engine" exec -i "$cluster-worker" sh -c 'cat > /etc/cni/net.d/05-old-net.conflist' < "$bootstrap_directory/05-old-net.conflist"
 kubectl apply -f "$bootstrap_directory/manifests/namespace.yaml"
