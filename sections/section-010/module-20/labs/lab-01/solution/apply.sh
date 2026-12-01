@@ -9,7 +9,18 @@ if [[ "$(kubectl config current-context)" != "$context" ]]; then
   exit 1
 fi
 solution_directory="$(cd "$(dirname "$0")" && pwd)"
-kubectl apply -f https://github.com/flannel-io/flannel/releases/download/v0.28.11/kube-flannel.yml
+# GitHub release downloads sometimes fail once with an unusual status code,
+# so try the same apply up to five times.
+for attempt in 1 2 3 4 5; do
+  if kubectl apply -f https://github.com/flannel-io/flannel/releases/download/v0.28.11/kube-flannel.yml; then
+    break
+  fi
+  if [[ "$attempt" == 5 ]]; then
+    printf 'Could not apply kube-flannel.yml after 5 tries\n' >&2
+    exit 1
+  fi
+  sleep 5
+done
 kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=300s
 kubectl wait --for=condition=Ready nodes --all --timeout=180s
 kubectl -n kube-system rollout status deployment/coredns --timeout=300s

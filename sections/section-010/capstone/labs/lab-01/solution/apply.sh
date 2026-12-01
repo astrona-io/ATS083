@@ -12,7 +12,18 @@ fi
 cluster="${ASTRONA_KIND_CLUSTER:-astro-ats-083-lab-010-cap}"
 engine="${ASTRONA_CONTAINER_ENGINE:-podman}"
 solution_directory="$(cd "$(dirname "$0")" && pwd)"
-kubectl apply -f https://github.com/flannel-io/flannel/releases/download/v0.28.11/kube-flannel.yml
+# GitHub release downloads sometimes fail once with an unusual status code,
+# so try the same apply up to five times.
+for attempt in 1 2 3 4 5; do
+  if kubectl apply -f https://github.com/flannel-io/flannel/releases/download/v0.28.11/kube-flannel.yml; then
+    break
+  fi
+  if [[ "$attempt" == 5 ]]; then
+    printf 'Could not apply kube-flannel.yml after 5 tries\n' >&2
+    exit 1
+  fi
+  sleep 5
+done
 kubectl apply -f "$solution_directory/configmap-kube-flannel-cfg.yaml"
 kubectl -n kube-flannel rollout restart daemonset/kube-flannel-ds
 kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=300s
