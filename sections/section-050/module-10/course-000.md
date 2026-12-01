@@ -17,7 +17,7 @@ After this module, you can:
 
 ## How the module is laid out
 
-You start with **How Multus Adds Interfaces**, which follows one CNI call from the runtime through Multus to the plugins it calls. **Network Attachment Definitions And Annotations** shows the object that describes a network, the annotation that asks for it, and the status that Multus writes back. A lab follows, in which you attach a second interface to a pod. **Secondary Plugins And Address Plans** compares the plugins that build an extra interface and the ways to give it an address. A second lab follows, in which you give pods fixed addresses and a fixed MAC address.
+You start with **How Multus Adds Interfaces**, which follows one CNI call from the runtime through Multus to the plugins it calls. **Network Attachment Definitions And Annotations** shows the object that describes a network, the annotation that asks for it, and the status that Multus writes back. A lab follows, in which you attach a second interface to a pod. **Secondary Plugins And Address Plans** compares the plugins that build an extra interface and the ways to give it an address. Two labs follow: in the first you give pods fixed addresses and a fixed MAC address, and in the second you attach a pod to an ipvlan network and show that it shares the MAC address of the node interface.
 
 ## Before you start
 

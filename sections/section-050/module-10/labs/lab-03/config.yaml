@@ -1,0 +1,60 @@
+apiVersion: astrona.io/v1
+metadata:
+  name: ats-083-lab-050-01-03
+  docs:
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
+runtime:
+  type: kind
+  kind:
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    preloadImages:
+    - ghcr.io/flannel-io/flannel:v0.28.11
+    - ghcr.io/flannel-io/flannel-cni-plugin:v1.10.0-flannel1
+    - registry.k8s.io/pause:3.10
+    - curlimages/curl:8.22.0
+    - ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.2
+    nodes:
+      workers: 1
+    networking:
+      disableDefaultCNI: true
+      podSubnet: 10.244.0.0/16
+bootstrap:
+  init:
+  - name: seed-lab
+    type: file
+    source: bootstrap/setup.sh
+teardown:
+  keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: backend-net-defined
+    description: The NetworkAttachmentDefinition backend-net uses ipvlan on master eth0 in mode l2 with host-local addresses from 192.168.90.0/24
+    type: file
+    source: validation/validate-backend-net-defined.sh
+    points: 1
+  - name: gateway-attached
+    description: The pod gateway runs the curl image, asks for backend-net as back0 and runs with back0 in 192.168.90.0/24 and eth0 on the pod network
+    type: file
+    source: validation/validate-gateway-attached.sh
+    points: 1
+  - name: mac-recorded
+    description: ConfigMap ipvlan-check records the MAC address of back0 in gateway and of eth0 on the node that runs gateway
+    type: file
+    source: validation/validate-mac-recorded.sh
+    points: 1

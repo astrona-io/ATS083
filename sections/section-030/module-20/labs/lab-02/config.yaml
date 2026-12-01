@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://cli.astrona.io/schema/lab-config.schema.json
+# Capture A Service Request And Reply With tcpdump (LAB). Checked by reading, not tested: static checks only.
+apiVersion: astrona.io/v1
+metadata:
+  name: ats-083-lab-030-02-02
+  docs:
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
+runtime:
+  type: kind
+  kind:
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    preloadImages:
+    - ghcr.io/flannel-io/flannel:v0.28.11
+    - ghcr.io/flannel-io/flannel-cni-plugin:v1.10.0-flannel1
+    - registry.k8s.io/pause:3.10
+    - curlimages/curl:8.22.0
+    - ghcr.io/stefanprodan/podinfo:6.15.0
+    - nicolaka/netshoot:v0.14
+    nodes:
+      workers: 1
+    networking:
+      disableDefaultCNI: true
+      podSubnet: 10.244.0.0/16
+bootstrap:
+  init:
+  - name: seed-lab
+    description: "Two-node kind cluster with flannel, the probe Deployment and Service and the shuttle pod on the worker node, namespace starfleet-083-030-02-02. The path from shuttle to probe works."
+    type: file
+    source: bootstrap/setup.sh
+teardown:
+  keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: netcheck-running
+    description: "Pod netcheck runs nicolaka/netshoot:v0.14 on the host network of the worker node"
+    type: file
+    source: validation/validate-netcheck-running.sh
+    points: 1
+  - name: capture-request
+    description: "/tmp/probe.pcap in netcheck holds only TCP port 9898 packets and a request from shuttle to the probe pod address on port 9898"
+    type: file
+    source: validation/validate-capture-request.sh
+    points: 1
+  - name: capture-reply
+    description: "/tmp/probe.pcap in netcheck holds a reply from the probe pod on port 9898 to shuttle"
+    type: file
+    source: validation/validate-capture-reply.sh
+    points: 1

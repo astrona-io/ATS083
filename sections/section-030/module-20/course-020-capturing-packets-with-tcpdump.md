@@ -71,6 +71,45 @@ tcpdump -nn -r /tmp/probe.pcap
 
 Replace `<PROBE_POD_IP>` with an address from `kubectl -n starfleet get pods -l app=probe -o wide`. While the first command waits, send a request from `shuttle` to the `probe` Service in a second terminal. The file lives in the debug pod and goes away with it.
 
+## Keeping a capture in a host-network pod
+
+A node debug pod has a generated name, and its files go away with it. When a capture must stay for a colleague or for a later check, run `tcpdump` in a pod of your own that uses the host network. A pod with `hostNetwork: true` runs in the network namespace of its node, so it sees the same interfaces as a node debug pod: `eth0`, `cni0` and the host end of every pod `veth` pair.
+
+Save this as `pod-netcheck.yaml`, with `<NODE_NAME>` set to the node of `shuttle` from `kubectl -n starfleet get pod shuttle -o wide`:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: netcheck
+  namespace: starfleet
+spec:
+  nodeName: <NODE_NAME>
+  hostNetwork: true
+  containers:
+  - name: netshoot
+    image: nicolaka/netshoot:v0.14
+    command: ["sleep", "infinity"]
+    securityContext:
+      capabilities:
+        add: ["NET_ADMIN", "NET_RAW"]
+```
+
+`nodeName` places the pod on that node without the scheduler. The capabilities `NET_ADMIN` and `NET_RAW` let `tcpdump` open the interfaces, and `sleep infinity` keeps the container running so you can run commands in it. Apply it:
+
+```sh
+kubectl apply -f pod-netcheck.yaml
+```
+
+Then run the capture in the pod with `kubectl exec`, and send the request from `shuttle` in a second terminal while it waits. `timeout 20` ends the capture after 20 seconds if fewer than 20 packets arrive:
+
+```sh
+kubectl -n starfleet exec netcheck -- timeout 20 tcpdump -i any -nn -U -c 20 -w /tmp/probe.pcap "tcp port 9898 and host <PROBE_POD_IP>"
+kubectl -n starfleet exec netcheck -- tcpdump -nn -r /tmp/probe.pcap
+```
+
+The file stays in `/tmp` of the `netcheck` container until you delete the pod. Because the filter names the pod address of `probe`, the file holds the request after the Service `DNAT`, with the pod address as destination, and the replies of `probe`. Delete the pod with `kubectl -n starfleet delete pod netcheck` when you no longer need it: a host-network pod with these capabilities can read all traffic of the node.
+
 ## Reading a TCP capture
 
 Each line has a time stamp, the protocol, the source and destination with ports, and the TCP flags. The flags show the stage of the connection:

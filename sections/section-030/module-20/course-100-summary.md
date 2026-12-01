@@ -4,7 +4,7 @@ A Service address is virtual, so the node rewrites the destination of each reque
 
 Other rules can stop the same request. A `DROP` in `raw PREROUTING` stops it before the `DNAT`, and a `DROP` on the forward hook stops it after. A single rule is removed with `-D` and its exact match; flushing a chain removes the Service rules of the whole node.
 
-`tcpdump` shows what really crosses an interface. The `kind` node has no `tcpdump`, so it comes from a tool image, in an ephemeral debug container for a pod or in a node debug pod for the node. The host `veth` of a pod, found by its interface index, holds only that pod's traffic. A filter keeps the capture readable, `-w` and `-r` save and read it, and the TCP flags show where a connection stops.
+`tcpdump` shows what really crosses an interface. The `kind` node has no `tcpdump`, so it comes from a tool image, in an ephemeral debug container for a pod, or in a node debug pod or a pod with `hostNetwork: true` for the node. A host-network pod of your own keeps its capture file until you delete it. The host `veth` of a pod, found by its interface index, holds only that pod's traffic. A filter keeps the capture readable, `-w` and `-r` save and read it, and the TCP flags show where a connection stops.
 
 `iptables` has two backends. `iptables -V` shows `nf_tables` or `legacy`, and each set of tools shows only its own rules. `nft list tables`, `nft list table` and `nft list ruleset` show everything in the nftables framework, including tables that `iptables-save` never prints. Every base chain on a hook sees the packet, so a `drop` in any table ends it. In nftables mode kube-proxy keeps its rules in its own `kube-proxy` table instead of the `KUBE-` chains.
 

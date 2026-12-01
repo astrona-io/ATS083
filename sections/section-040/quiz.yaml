@@ -1,4 +1,4 @@
-# Knowledge check for section 040. Listed in astrona.yaml as a `type: quiz` entry after the capstone lab.
+# Knowledge check for section 040. Listed in astrona.yaml as a `type: quiz` entry after the last module summary of the section.
 schema_version: 1
 kind: question_bank
 id: ats083-040

@@ -10,7 +10,7 @@ After this module, you can:
 
 - explain what kube-proxy writes into the `nat` table for a Service and its endpoints, and follow a packet through `KUBE-SERVICES`, `KUBE-SVC-` and `KUBE-SEP-`;
 - read the rules and packet counters of a node with `iptables-save` and `iptables -L -n -v`;
-- capture traffic with `tcpdump` in a pod and on a node, with a filter, into a file, and read a TCP handshake;
+- capture traffic with `tcpdump` in a pod, on a node and in a host-network pod, with a filter, into a file, and read a TCP handshake;
 - tell the `nf_tables` and `legacy` backends of `iptables` apart with `iptables -V`;
 - list tables and rules with `nft list ruleset` and `nft list table`, and delete a rule or a table;
 - explain how the nftables mode of kube-proxy differs from its iptables mode.
@@ -19,7 +19,7 @@ After this module, you can:
 
 You start with **iptables And The Service Rules**, which follows a packet to a Service address through the chains of kube-proxy. **Capturing Packets With tcpdump** then shows where to capture, how to get `tcpdump` onto a node that has none, and how to read the result. **nftables And The iptables Backends** closes the module: it shows the rules that `iptables-save` does not show, and how kube-proxy works in nftables mode.
 
-A lab follows the last part, so you can practise finding and removing the rules that drop a Service's traffic.
+A lab follows **Capturing Packets With tcpdump**, in which you save a capture of a Service request and its reply in a host-network pod. A second lab follows the last part, so you can practise finding and removing the rules that drop a Service's traffic.
 
 ## Before you start
 
