@@ -333,7 +333,10 @@ Each module has one private, ungraded playground (`module-N0/playground/`) and
 graded labs (`module-N0/labs/lab-NN/`). Each section also ends with a
 capstone lab (`section-0N0/capstone/labs/lab-01`). Register each graded task,
 its launch entry and its solution directly after the reading it practises
-(the capstone after the last module of its section). Use context guards and
+(the capstone after the last module of its section). Capstones are kept as
+section labs by maintainer decision (2026-12-01), and they may exceed the
+3–5 checks and 20-minute limit of a module lab. Today every ATS083 capstone
+has 3–4 checks and takes 20 minutes or less. Use context guards and
 bounded waits; node commands may target only this environment's containers.
 
 No lab or playground in this repo has been run end to end yet: only static
