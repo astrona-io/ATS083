@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 360" width="860" height="360" role="img" aria-labelledby="title desc">
+  <title id="title">DNS records of a headless Service and its pods</title>
+  <desc id="desc">The headless Service crew has no ClusterIP. Its name resolves to the addresses of both ready pods. Pods nav and helm set hostname and subdomain crew, so each gets its own A record, and the SRV record for the port named http lists both pod names.</desc>
+  <style>
+    .box { fill: #f4f5f7; stroke: #5b6472; }
+    .ask { fill: #fff7e0; stroke: #b7791f; }
+    .ok { fill: #e3f5e8; stroke: #2f855a; }
+    .drop { fill: #fde8e8; stroke: #c53030; }
+    .box, .ask, .ok, .drop { stroke-width: 1.5; }
+    .frame { fill: none; stroke: #9aa5b4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2933; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .label { font-size: 13px; font-weight: 600; fill: #7b8494; }
+    .good { fill: #2f855a; }
+    .bad { fill: #c53030; }
+    .strong { font-weight: 600; }
+    .line { fill: none; stroke: #7b8494; stroke-width: 1.5; }
+    .okline { fill: none; stroke: #2f855a; stroke-width: 1.75; }
+    .dashed { fill: none; stroke: #c53030; stroke-width: 1.5; stroke-dasharray: 6 5; }
+    .sep { stroke: #d5dae1; stroke-width: 1; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#7b8494" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="arrowok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#2f855a" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="arrowbad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#c53030" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+
+
+  <rect class="frame" x="20" y="20" width="820" height="320" rx="10"/>
+  <text class="label" x="36" y="44">namespace starfleet</text>
+  <rect class="ask" x="40" y="60" width="260" height="64" rx="8"/>
+  <text class="strong" x="56" y="86">Service <tspan class="code">crew</tspan></text>
+  <text class="code" x="56" y="108">clusterIP: None</text>
+  <rect class="ok" x="40" y="170" width="260" height="64" rx="8"/>
+  <text class="strong" x="56" y="196">Pod <tspan class="code">nav</tspan> 10.244.1.5</text>
+  <text class="code" x="56" y="218">hostname nav, subdomain crew</text>
+  <rect class="ok" x="40" y="254" width="260" height="64" rx="8"/>
+  <text class="strong" x="56" y="280">Pod <tspan class="code">helm</tspan> 10.244.1.6</text>
+  <text class="code" x="56" y="302">hostname helm, subdomain crew</text>
+  <path class="line" d="M155 124 V166" marker-end="url(#arrow)"/>
+  <text class="label" x="165" y="150">selects app=crew</text>
+
+  <text class="label" x="340" y="70">records CoreDNS answers</text>
+  <text class="code" x="340" y="98">crew.starfleet.svc.cluster.local</text>
+  <text class="code good" x="340" y="118">  A 10.244.1.5, A 10.244.1.6</text>
+  <text class="code" x="340" y="156">nav.crew.starfleet.svc.cluster.local</text>
+  <text class="code good" x="340" y="176">  A 10.244.1.5</text>
+  <text class="code" x="340" y="214">helm.crew.starfleet.svc.cluster.local</text>
+  <text class="code good" x="340" y="234">  A 10.244.1.6</text>
+  <text class="code" x="340" y="272">_http._tcp.crew.starfleet.svc.cluster.local</text>
+  <text class="code good" x="340" y="292">  SRV 9898 nav.crew..., SRV 9898 helm.crew...</text>
+  <text class="label" x="340" y="324">Addresses are examples. A pod has records only while it is ready.</text>
+</svg>

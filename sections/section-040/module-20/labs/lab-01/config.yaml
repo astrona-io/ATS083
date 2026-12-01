@@ -1,12 +1,13 @@
 # yaml-language-server: $schema=https://cli.astrona.io/schema/lab-config.schema.json
-# Repair The probe Service (LAB). UNTESTED: static checks only. Graded against the live cluster.
+# Repair A Service Selector And Target Port (LAB). Untested: checked by reading and static checks only.
 apiVersion: astrona.io/v1
 metadata:
   name: ats-083-lab-040-02-01
   docs:
-    prerequisites: prerequisites.md
-    question: question.md
-    solution: solution.md
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
 runtime:
   type: kind
   kind:
@@ -18,47 +19,44 @@ runtime:
       podSubnet: 10.244.0.0/16
 bootstrap:
   init:
-  - name: seed-environment
-    description: "Two-node kind cluster with flannel. The setup points the selector of the Service `probe` at a label that no pod has and changes its target port."
+  - name: seed-lab
+    description: "Two-node kind cluster with flannel. The Service probe selects a label that no pod has and sends traffic to port 9999."
     type: file
     source: bootstrap/setup.sh
-testing:
-  init:
-  - name: apply-reference-solution
-    description: Apply the reference solution
-    type: file
-    source: solution/apply.sh
-validation:
-  scripts:
-  - name: selector-fixed
-    description: "The Service probe selects the pods with the label app=probe"
-    type: file
-    source: validation/validate-selector-fixed.sh
-    hint: "Compare spec.selector of the Service with the labels of the pod."
-  - name: target-port-fixed
-    description: "The Service probe forwards to port 9898"
-    type: file
-    source: validation/validate-target-port-fixed.sh
-    hint: "The container listens on 9898. Read spec.ports of the Service."
-  - name: endpoints-present
-    description: "The Service probe has at least one endpoint address"
-    type: file
-    source: validation/validate-endpoints-present.sh
-    hint: "List the EndpointSlices with the label kubernetes.io/service-name=probe."
-  - name: probe-workload-unchanged
-    description: "The probe pods keep the label app=probe and are ready"
-    type: file
-    source: validation/validate-probe-workload-unchanged.sh
-    hint: "Repair the Service. Do not change the Deployment."
-  - name: same-namespace-works
-    description: "The pod shuttle reaches the Service probe"
-    type: file
-    source: validation/validate-same-namespace-works.sh
-    hint: "Request http://probe:9898/ from shuttle."
-  - name: cross-namespace-works
-    description: "The pod drifter reaches the Service probe in another namespace"
-    type: file
-    source: validation/validate-cross-namespace-works.sh
-    hint: "Use the name probe.starfleet from drifter."
 teardown:
   keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: service-selector
+    description: "The Service probe selects both probe pods and its EndpointSlice lists both pod addresses as ready"
+    type: file
+    source: validation/validate-service-selector.sh
+    points: 1
+  - name: service-target-port
+    description: "The Service probe forwards port 9898 to the container port 9898 (by number or by the name http)"
+    type: file
+    source: validation/validate-service-target-port.sh
+    points: 1
+  - name: shuttle-reaches-probe
+    description: "Pod shuttle on the control-plane node reaches the Service probe and each probe pod address across the node boundary"
+    type: file
+    source: validation/validate-shuttle-reaches-probe.sh
+    points: 1
+  - name: drifter-reaches-probe
+    description: "Pod drifter in outpost-083-040-02-01 reaches http://probe.starfleet-083-040-02-01:9898/"
+    type: file
+    source: validation/validate-drifter-reaches-probe.sh
+    points: 1

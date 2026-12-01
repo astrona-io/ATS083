@@ -1,63 +1,61 @@
----
-draft: true
-exam_objectives:
-- Troubleshooting Pod Connectivity (DNS, pod-to-pod)
----
-# Repair The probe Service: Solution
+# Repair A Service Selector And Target Port — Solution
 
-Connect to the cluster first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
+You solve this lab by following the ordered checks from the reading: Service, endpoints, port, then the request. Keep `astrona submit --watch` running in a second terminal: it grades the lab again and again while you work and records nothing. Each check below turns green as you finish its task.
+
+## Step 1: look at the starting state
 
 ```sh
-export KUBECONFIG="$(astrona kubeconfig ats-083-lab-040-02-01)"
+kubectl -n starfleet-083-040-02-01 get pods -o wide --show-labels
+kubectl -n starfleet-083-040-02-01 get service probe -o yaml
+kubectl -n starfleet-083-040-02-01 get endpointslices -l kubernetes.io/service-name=probe
 ```
 
-## Step 1: Check the endpoints
+The pods run and are ready, but the EndpointSlice has no endpoints. The Service selects `app: probe-v2`, a label no pod has, and its `targetPort` is 9999, a port nothing listens on.
+
+Prove that the pod network itself works by calling one pod address straight from `shuttle`:
 
 ```sh
-kubectl -n starfleet get endpointslices -l kubernetes.io/service-name=probe
-kubectl -n starfleet describe service probe
+kubectl -n starfleet-083-040-02-01 get pods -l app=probe -o jsonpath='{.items[0].status.podIP}'
+kubectl -n starfleet-083-040-02-01 exec shuttle -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://<POD_IP>:9898/
 ```
 
-The Service has no endpoints. The selector in the description names a label that the pods do not have.
+It prints `200`. Pod-to-pod traffic crosses the nodes fine, so the fault is in the Service.
 
-## Step 2: Compare the selector with the pod labels
+## Step 2: fix the selector (check `service-selector`)
 
 ```sh
-kubectl -n starfleet get service probe -o jsonpath='{.spec.selector}'
-kubectl -n starfleet get pods --show-labels
+kubectl -n starfleet-083-040-02-01 patch service probe --type merge -p '{"spec":{"selector":{"app":"probe"}}}'
+kubectl -n starfleet-083-040-02-01 get endpointslices -l kubernetes.io/service-name=probe -o wide
 ```
 
-The pod `probe` has the label `app=probe`. The Service selects `app=probe-v2`.
+The EndpointSlice now lists both pod addresses. Requests still fail, because traffic goes to port 9999.
 
-## Step 3: Compare the target port
-
-The container listens on 9898. Read the Service port mapping:
+## Step 3: fix the target port (check `service-target-port`)
 
 ```sh
-kubectl -n starfleet get service probe -o jsonpath='{.spec.ports}'
+kubectl -n starfleet-083-040-02-01 patch service probe --type json -p '[{"op":"replace","path":"/spec/ports/0/targetPort","value":"http"}]'
 ```
 
-The `targetPort` is 9999, which is wrong.
+`http` is the name of the container port 9898. The number 9898 works too.
 
-## Step 4: Patch the Service
+## Step 4: test from both clients (checks `shuttle-reaches-probe` and `drifter-reaches-probe`)
 
 ```sh
-kubectl -n starfleet patch service probe --type merge -p '{"spec":{"selector":{"app":"probe"},"ports":[{"port":9898,"targetPort":9898}]}}'
+kubectl -n starfleet-083-040-02-01 exec shuttle -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://probe:9898/
+kubectl -n outpost-083-040-02-01 exec drifter -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://probe.starfleet-083-040-02-01:9898/
 ```
 
-## Step 5: Test from both namespaces
+Both print `200`. `drifter` needs the namespace in the name, because its search list starts with its own namespace `outpost-083-040-02-01`.
 
-```sh
-kubectl -n starfleet get endpointslices -l kubernetes.io/service-name=probe
-kubectl -n starfleet exec shuttle -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://probe:9898/
-kubectl -n outpost exec drifter -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://probe.starfleet:9898/
-```
+## Step 5: submit
 
-Both requests print `200`.
-
-Submit with `astrona submit -c sections/section-040/module-20/labs/lab-01`. When you finish, remove the environment with `astrona destroy ats-083-lab-040-02-01`.
+When `astrona submit --watch` shows every check passing, stop it and run `astrona submit`. This grades the lab for real, ends the attempt and removes the lab.
 
 ## Common pitfalls
 
 > [!WARNING]
-> Fix the Service and not the Deployment. If you change the label of the pods to match the wrong selector, the check that the Deployment is unchanged fails. Fixing only the selector leaves the wrong `targetPort`, and the request is still refused.
+> Do not relabel the Deployment to match the broken selector. The task fixes the Service, and the Deployment must stay unchanged.
+>
+> An EndpointSlice with endpoints does not prove the port is right. Endpoints follow the selector only, so check `targetPort` against the container port as well.
+>
+> A short name such as `probe` resolves only inside the Service's namespace. From another namespace, add the namespace to the name.

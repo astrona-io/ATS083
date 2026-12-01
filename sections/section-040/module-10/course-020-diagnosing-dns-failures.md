@@ -1,109 +1,112 @@
----
-draft: true
-exam_objectives:
-- Troubleshooting Pod Connectivity (DNS, pod-to-pod)
----
 # Diagnosing DNS Failures
 
-A DNS fault looks like a network fault from the outside. The application says that a host is unknown or that a request timed out. The way to find the real cause is to test one step at a time, from the pod outwards, and to stop at the first step that fails. This part gives that order, the meaning of each result and the faults that you will meet most often.
+A DNS fault looks like a network fault from the outside. The application reports an unknown host or a timeout. To find the real cause, test one step at a time, starting at the pod and moving outwards, and stop at the first step that fails.
 
-## Step 1: Decide whether it is a name problem
+On this page, you learn that order, what each result means, and the faults you meet most often. Every step only reads. You change nothing until you know which layer is broken.
 
-Take the name out of the test. If a request to the ClusterIP of the Service works but a request to its name does not, the fault is in name resolution. Read the ClusterIP and try both:
+## Step 1: decide whether it is a name problem
+
+Take the name out of the test. If a request to the ClusterIP of the Service works but a request to its name fails, the fault is in name resolution. Read the ClusterIP and try both:
 
 ```sh
 kubectl -n starfleet get service probe -o jsonpath='{.spec.clusterIP}'
-kubectl -n starfleet exec shuttle -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://CLUSTER_IP:9898/
-kubectl -n starfleet exec shuttle -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://probe:9898/
+kubectl -n starfleet exec shuttle -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://<CLUSTER_IP>:9898/
+kubectl -n starfleet exec shuttle -- curl -sS -m 5 -o /dev/null http://probe:9898/
 ```
 
-Replace `CLUSTER_IP` with the address from the first command. A `200` for the address and `000` for the name proves that the Service and the pod network work and that only the name fails. From here on, all steps are about DNS.
+Replace `<CLUSTER_IP>` with the address from the first command. A `200` for the address and `Could not resolve host` for the name prove that the Service and the pod network work. Only the name fails, so the next steps are about DNS.
 
-## Step 2: Read the resolver file of the failing pod
+If the address fails too, DNS is not your first problem. Go to the connectivity checks of the next module.
+
+## Step 2: read the resolver file of the failing pod
 
 ```sh
 kubectl -n starfleet exec shuttle -- cat /etc/resolv.conf
 ```
 
-Check three things. The `nameserver` must be the ClusterIP of `kube-dns`. The `search` line must start with the namespace of the pod and end with `cluster.local`. The line `options ndots:5` should be present unless someone changed it on purpose. A `nameserver` that is not the cluster DNS address means the pod uses a custom DNS policy. Read it from the pod:
+Check three things:
+
+- The `nameserver` is the ClusterIP of `kube-dns`.
+- The `search` line starts with `<namespace>.svc.cluster.local` for the namespace of the pod.
+- `options ndots:5` is there, unless someone changed it on purpose.
+
+If one of these is wrong, the pod spec is the cause, not CoreDNS.
+
+## Step 3: read the DNS fields of the pod spec
 
 ```sh
-kubectl -n starfleet get pod shuttle -o jsonpath='{.spec.dnsPolicy}'
+kubectl -n starfleet get pod shuttle -o jsonpath='{.spec.dnsPolicy}{"\n"}{.spec.hostNetwork}{"\n"}{.spec.dnsConfig}{"\n"}'
 ```
 
-The value `ClusterFirst` is the default for pods that do not use the host network. The value `None` means that the pod ignores the cluster DNS and uses only the addresses in `dnsConfig`. A pod with `None` and a wrong address fails every lookup, while the other pods work. The field `dnsPolicy` cannot be changed on a running pod, so the pod must be created again.
+Match the result to the resolver file:
 
-## Step 3: Check the DNS Service and its pods
+- `Default` explains a nameserver from the node and a missing cluster search list.
+- `ClusterFirst` with `hostNetwork` set to `true` has the same effect. The pod needs `ClusterFirstWithHostNet`.
+- `None` means the file holds only what `dnsConfig` lists. Check each nameserver, the first search domain and the options.
+- `ClusterFirst` with a `dnsConfig` merges the extra entries into the file. An extra nameserver that does not answer slows down or breaks lookups.
+
+Remember that these fields cannot change on a running pod. The fix is a new pod.
+
+## Step 4: check the cluster DNS Service and its pods
+
+When the resolver file is right and lookups still fail, look at the server side. You only read here:
 
 ```sh
 kubectl -n kube-system get service kube-dns
-kubectl -n kube-system get endpointslice -l kubernetes.io/service-name=kube-dns
-kubectl -n kube-system get pods -l k8s-app=kube-dns
+kubectl -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns
+kubectl -n kube-system get pods -l k8s-app=kube-dns -o wide
+kubectl -n kube-system logs -l k8s-app=kube-dns --tail=20
 ```
 
-The Service must have a ClusterIP that matches the resolver file. The EndpointSlice must list at least one address. The pods must be `Running` and ready. If no pod is ready, read why:
+The ClusterIP must match the `nameserver` line. The EndpointSlice must list at least one ready address. The pods must be `Running` and ready, with no restart loop. A pod that is `Pending` points to the scheduler or to a network plugin that is not ready yet. Errors in the logs point to the CoreDNS configuration, which belongs to the Service networking course.
+
+## Step 5: ask for the name with a lookup tool
+
+The client image has `curl` but no lookup command you can rely on. Start a short-lived pod with a lookup tool and ask for the name directly. The busybox image contains `nslookup`:
 
 ```sh
-kubectl -n kube-system describe pod -l k8s-app=kube-dns
-kubectl -n kube-system logs -l k8s-app=kube-dns
+kubectl -n starfleet run dnscheck --rm -i --restart=Never --image=busybox:1.37.0 -- nslookup probe.starfleet.svc.cluster.local
 ```
 
-A pod that restarts in a loop and prints a message about a loop or about a configuration error points to the Corefile. A pod that is `Pending` points to the scheduler or to a network plugin that is not ready.
+The new pod uses `ClusterFirst`, so it tests the cluster DNS with healthy settings. The result tells you which part fails:
 
-## Step 4: Test the name from a pod that has a lookup tool
+- **An answer with an address:** DNS works for this name. If the failing pod still cannot resolve it, the cause is the DNS settings of that pod, or the name it uses.
+- **`NXDOMAIN`** ("no such name"): CoreDNS answered, and the name does not exist. Check the spelling, the namespace in the name and whether the Service exists.
+- **No reply and a timeout:** the question did not reach CoreDNS, or CoreDNS did not answer. Check the nameserver address, the `kube-dns` endpoints and the network between the pods.
 
-The client image has `curl` but no lookup command. Start a short-lived pod with a lookup tool and ask for the name directly. The busybox image contains `nslookup`:
-
-```sh
-kubectl -n starfleet run dnscheck --rm -it --restart=Never --image=busybox:1.37.0 -- nslookup probe.starfleet.svc.cluster.local
-```
-
-The result tells you which part fails:
-
-- An answer with an address: DNS works for this name. Look at the application or at the name it uses.
-- A reply that says the name does not exist (`NXDOMAIN`): CoreDNS answered, and it does not know the name. Suspect the zone in the Corefile, a wrong name or a missing Service.
-- No reply and a timeout: the query did not reach CoreDNS or CoreDNS did not answer. Suspect the Service, the pods or the network between them.
-
-The difference between the last two is the most useful fact in this part. A negative answer means the server works. A timeout means it may not.
-
-## Step 5: Read the Corefile
-
-```sh
-kubectl -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}'
-```
-
-Read the line that starts with `kubernetes`. The zone must be `cluster.local`, the same domain as in the `search` line of the pods. A typing error here is enough to turn every cluster name into `NXDOMAIN` while the CoreDNS pods stay healthy and ready. Also check that the `forward` line is present, because without it external names fail while cluster names work.
-
-## Step 6: Apply the fix and make CoreDNS read it
-
-Edit the ConfigMap and restart the Deployment, so that you do not have to wait:
-
-```sh
-kubectl -n kube-system edit configmap coredns
-kubectl -n kube-system rollout restart deployment/coredns
-kubectl -n kube-system rollout status deployment/coredns
-```
-
-The `reload` plugin loads a changed Corefile by itself after a delay, but the restart makes the result certain. If the new Corefile has a syntax error, the new pods fail to start and the rollout does not finish. The old pods stay in service while the new pods fail, so read `kubectl logs` of a new pod to see the error line.
+The difference between the last two is the most useful fact on this page. A negative answer means the server works. A timeout means it may not.
 
 ## Typical faults and where they show
 
-| Observation | Likely cause |
+| What you see | Likely cause |
 | --- | --- |
-| Every name fails in every pod; the Service has no endpoints | CoreDNS pods are not ready |
-| Cluster names return `NXDOMAIN`; external names work | Wrong zone or plugin line in the `kubernetes` block |
-| Cluster names work; external names fail | Missing or wrong `forward` line, or no route from the node to the upstream |
-| One pod fails; others work | Custom `dnsPolicy` or `dnsConfig` in that pod |
-| Names work after the first try only | A rule between pods and CoreDNS that drops UDP but allows TCP, or a lost packet |
-| Short names fail but full names work | The `search` line of the pod is wrong or the pod is in the wrong namespace |
+| One pod fails, other pods in the namespace work | `dnsPolicy`, `dnsConfig` or `hostNetwork` of that pod |
+| Short names fail, full names work | Wrong `searches` or a pod in another namespace than you think |
+| A `hostNetwork` pod cannot resolve Service names | `ClusterFirst` instead of `ClusterFirstWithHostNet` |
+| Lookups hang for seconds before they work | An extra nameserver in `dnsConfig` that does not answer |
+| Every name fails in every pod, `kube-dns` has no endpoints | CoreDNS pods not ready |
+| A name from another namespace returns `NXDOMAIN` | The name lacks the namespace, such as `probe` instead of `probe.starfleet` |
 
 ## Try it
 
-<!-- astrona:playground:renew -->
+Break the DNS of one pod and walk through the steps. Create a pod whose only nameserver is an address that nobody answers on:
 
-Walk through steps 1 to 5 on the healthy playground cluster, so that you know what normal looks like. Save the Corefile to a file with `kubectl -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' > Corefile.orig` first. Then change the zone in the ConfigMap to `clusterx.local`, restart CoreDNS and repeat step 1 and step 4. Restore the file when you are done.
+```sh
+kubectl -n starfleet run deadend --image=curlimages/curl:8.22.0 --overrides='{"spec":{"dnsPolicy":"None","dnsConfig":{"nameservers":["192.0.2.53"]}}}' -- sh -c 'while true; do sleep 30; done'
+kubectl -n starfleet wait --for=condition=Ready pod/deadend
+```
+
+Now run steps 1 to 3 against `deadend` instead of `shuttle`. The ClusterIP answers, the name times out, the resolver file names 192.0.2.53, and the pod spec shows the policy `None`. Step 5 from a fresh pod shows that the cluster DNS is fine. Delete the pod when you are done:
+
+```sh
+kubectl -n starfleet delete pod deadend
+```
 
 ## Common pitfalls
 
 > [!WARNING]
-> Do not delete the CoreDNS pods or the ConfigMap as a first reaction. A deleted ConfigMap leaves the new pods without a configuration, and a restart does not repair a wrong Corefile. Read the Corefile, change one thing, restart and test again. Keep a copy of the original text before you edit it.
+> Do not restart CoreDNS as a first reaction. When only one pod fails, the cause is almost always in that pod's spec, and a restart changes nothing.
+>
+> A `curl` result of `000` has several causes. Use `curl -sS` to see the error text, and test the name and the address separately before you change anything.
+>
+> Test from a pod in the same namespace as the failing client. A short name resolves differently in another namespace.

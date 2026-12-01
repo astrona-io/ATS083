@@ -1,13 +1,3 @@
-# Troubleshooting Cluster DNS (Playground)
+# Troubleshooting Pod DNS Playground
 
-- **Slug:** ats-083-playground-040-01
-- **Type:** Astrona playground. A clean environment with no task and no grading. UNTESTED: static checks only.
-
-Two-node kind cluster with flannel and CoreDNS running normally, plus the `probe` Service, the `shuttle` pod and the `drifter` pod.
-
-## Run it
-
-```sh
-astrona run -c sections/section-040/module-10/playground
-astrona destroy ats-083-playground-040-01
-```
+This ungraded environment (`ats-083-playground-040-01`) is a two-node `kind` cluster with flannel and the `probe`, `shuttle` and `drifter` workloads. The guide in `docs/overview.md` describes the workloads and what to try. It has no submission or grading fields. Untested: checked by reading and static checks only.

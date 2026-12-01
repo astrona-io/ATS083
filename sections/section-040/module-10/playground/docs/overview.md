@@ -1,25 +1,23 @@
-# Overview: Troubleshooting Cluster DNS (Playground)
+# Playground Guide: Troubleshooting Pod DNS
 
-This is a playground, not a lab. It starts a fresh two-node kind cluster (Kubernetes v1.35.0) with flannel v0.28.10 as the network plugin, creates the example workloads, and waits. CoreDNS runs normally. There is no task, no `astrona submit` and no pass or fail.
+This playground is a `kind` cluster with two nodes, Kubernetes v1.35 and the flannel network plugin. CoreDNS runs normally. There is no task and no grading. Each lesson page tells you which commands to run.
 
-Connect to it first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
+Connect to it first:
 
 ```sh
 export KUBECONFIG="$(astrona kubeconfig ats-083-playground-040-01)"
 ```
 
-## What is in the cluster
+The `starfleet` namespace runs a `probe` Deployment and a `probe` Service (podinfo on port 9898) and a `shuttle` client pod with `curl`. The `outpost` namespace runs a `drifter` client pod. CoreDNS runs in `kube-system` behind the `kube-dns` Service.
 
-| Namespace | Object | What it is |
-| --- | --- | --- |
-| `starfleet` | Deployment `probe` and Service `probe` | A small HTTP server (podinfo) on port 9898 |
-| `starfleet` | Pod `shuttle` | A client pod with `curl` |
-| `outpost` | Pod `drifter` | A client pod with `curl`, in another namespace |
-| `kube-system` | Deployment `coredns`, Service `kube-dns`, ConfigMap `coredns` | The cluster DNS |
+Useful commands while you work:
 
-## Practice tasks
+- `kubectl -n starfleet exec shuttle -- cat /etc/resolv.conf` prints the resolver settings of a pod.
+- `kubectl -n kube-system get service kube-dns` shows the address that pods use as nameserver.
+- `kubectl -n starfleet run dnscheck --rm -i --restart=Never --image=busybox:1.37.0 -- nslookup probe.starfleet.svc.cluster.local` asks for one name from a fresh pod.
+- `kubectl -n starfleet get pod <name> -o jsonpath='{.spec.dnsPolicy}'` shows the DNS policy of a pod.
 
-- Print the resolver file with `kubectl -n starfleet exec shuttle -- cat /etc/resolv.conf` and compare the nameserver with `kubectl -n kube-system get service kube-dns`.
-- Run `kubectl -n starfleet run dnscheck --rm -it --restart=Never --image=busybox:1.37.0 -- nslookup probe.starfleet.svc.cluster.local`.
-- Read the Corefile with `kubectl -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}'`.
-- Scale CoreDNS to zero with `kubectl -n kube-system scale deployment coredns --replicas=0`, test a lookup, and scale it back to its previous number.
+DNS fields cannot change on a running pod. Delete the pod and create it again.
+
+> [!WARNING]
+> Do not edit CoreDNS or the `kube-dns` Service. This module fixes DNS on the pod side, and a change to the cluster DNS breaks every pod at once.

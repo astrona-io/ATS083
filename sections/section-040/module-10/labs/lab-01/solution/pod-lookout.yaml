@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lookout
+  namespace: outpost-083-040-01-01
+  labels:
+    app: lookout
+spec:
+  dnsPolicy: "None"
+  dnsConfig:
+    nameservers:
+    - <KUBE_DNS_IP>
+    searches:
+    - starfleet-083-040-01-01.svc.cluster.local
+    - svc.cluster.local
+    - cluster.local
+    options:
+    - name: ndots
+      value: "2"
+  containers:
+  - name: client
+    image: curlimages/curl:8.22.0
+    command: ["sh", "-c", "while true; do sleep 30; done"]

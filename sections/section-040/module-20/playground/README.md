@@ -1,13 +1,3 @@
-# Troubleshooting Pod-to-Pod Connectivity (Playground)
+# Troubleshooting Pod-to-Pod Connectivity Playground
 
-- **Slug:** ats-083-playground-040-02
-- **Type:** Astrona playground. A clean environment with no task and no grading. UNTESTED: static checks only.
-
-Two-node kind cluster with flannel, the `probe` Service, the `shuttle` pod and the `drifter` pod. Everything works.
-
-## Run it
-
-```sh
-astrona run -c sections/section-040/module-20/playground
-astrona destroy ats-083-playground-040-02
-```
+This ungraded environment (`ats-083-playground-040-02`) is a two-node `kind` cluster with flannel and the `probe`, `shuttle` and `drifter` workloads. The guide in `docs/overview.md` describes the workloads and what to try. It has no submission or grading fields. Untested: checked by reading and static checks only.

@@ -1,39 +1,43 @@
----
-draft: true
-exam_objectives:
-- Troubleshooting Pod Connectivity (DNS, pod-to-pod)
----
-# Troubleshooting Cluster DNS
+# Troubleshooting Pod DNS
 
-Most pods do not use IP addresses to find each other. They use names such as `probe` or `probe.starfleet.svc.cluster.local`. A name only helps if something turns it into an address. In a cluster this is the job of the DNS service, which is CoreDNS in almost every cluster. When it fails, applications report timeouts or unknown hosts, and the network itself is often healthy.
+Most pods find each other by name, not by address. A client asks for `probe` or `probe.starfleet.svc.cluster.local`, and something must turn that name into an IP address. In a cluster, CoreDNS answers these questions, behind a Service called `kube-dns`.
 
-This module teaches how a pod resolves a name, which files and objects are involved, and an ordered set of checks that finds the fault. You will read the resolver file of a pod, the CoreDNS Deployment and Service and the Corefile, and you will repair a cluster whose Corefile has been changed.
+But CoreDNS is only half of the story. Each pod has its own resolver settings, written by the kubelet into `/etc/resolv.conf` when the pod starts. These settings decide which server the pod asks and which names it tries. One wrong field in the pod spec, and the pod never asks CoreDNS at all, while every other pod in the cluster works fine.
 
-The module has two parts. The first part explains the resolution path from the application to CoreDNS and back. The second part gives the diagnosis order and the typical faults, with the commands for each check.
+This module is about that pod side of DNS. CoreDNS runs normally the whole time.
 
-## Learning objectives
+## What you will learn
 
-After this module you can:
+After this module, you can:
 
-- Explain what `/etc/resolv.conf` of a pod contains and what `search` and `ndots` do.
-- Name the CoreDNS Service, Deployment and ConfigMap and say where each lives.
-- Read a Corefile and say what the `kubernetes`, `forward`, `cache` and `reload` plugins do.
-- Tell the difference between a name that does not exist and a DNS server that does not answer.
-- Run an ordered set of checks and fix a broken Corefile.
+- read the `/etc/resolv.conf` of a pod and explain the nameserver, the search list and `ndots`;
+- explain what the `ClusterFirst`, `Default`, `ClusterFirstWithHostNet` and `None` DNS policies write, and which one a `hostNetwork` pod needs;
+- write a `dnsConfig` with nameservers, search domains and options;
+- check the `kube-dns` Service, its EndpointSlice, the CoreDNS pods and their logs without changing them;
+- tell a negative answer (`NXDOMAIN`) from a timeout;
+- name the DNS records of a normal Service, a headless Service and a pod, including SRV records and names built from `hostname` and `subdomain`.
+
+## How the module is laid out
+
+You start with **How Pods Resolve Names**, which follows one lookup from the application to CoreDNS and explains every DNS policy and `dnsConfig`. **Diagnosing DNS Failures** then gives an ordered set of checks for a pod whose names do not resolve. **DNS Records For Services And Pods** closes the module with the names that exist in the cluster, from a Service name to a stable name for one pod.
+
+A lab follows **Diagnosing DNS Failures** and another follows **DNS Records For Services And Pods**, so you practise each skill right away.
 
 ## Before you start
 
-You need Kubernetes basics: pods, Services, namespaces and the commands `kubectl get`, `kubectl exec` and `kubectl describe`.
+You should know the Kubernetes basics: pods, namespaces, labels and Services. You should also be able to use `kubectl get`, `kubectl apply` and `kubectl exec`.
 
-Your playground is a two-node kind cluster running Kubernetes 1.35 with flannel v0.28.10. CoreDNS runs normally.
+## Your playground
+
+Your playground is a `kind` cluster with two nodes that runs Kubernetes v1.35 with the flannel network plugin. CoreDNS runs normally. The cluster already runs these workloads:
 
 | Namespace | Object | What it is |
 | --- | --- | --- |
-| `starfleet` | Deployment `probe` and Service `probe` | A small HTTP server on port 9898 |
-| `starfleet` | Pod `shuttle` | A client pod with `curl` |
-| `outpost` | Pod `drifter` | A client pod with `curl` in another namespace |
-| `kube-system` | Deployment `coredns`, Service `kube-dns`, ConfigMap `coredns` | The cluster DNS |
+| `starfleet` | `probe` Deployment and `probe` Service | A small web server (podinfo) on port 9898 |
+| `starfleet` | `shuttle` pod | A client pod with `curl` |
+| `outpost` | `drifter` pod | A client pod with `curl`, in another namespace |
+| `kube-system` | `coredns` Deployment and `kube-dns` Service | The cluster DNS |
 
-`kubectl` already points at the playground cluster. Launch the playground now and keep it running while you read the parts:
+`kubectl` already points at the playground cluster. Start your playground now and keep it running while you read:
 
 <!-- astrona:playground -->

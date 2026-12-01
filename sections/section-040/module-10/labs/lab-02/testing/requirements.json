@@ -1,0 +1,24 @@
+{
+  "context": "kind-astro-ats-083-lab-040-01-02",
+  "cluster": "astro-ats-083-lab-040-01-02",
+  "namespace": "starfleet-083-040-01-02",
+  "resources": [
+    {
+      "kind": "pod",
+      "name": "shuttle",
+      "namespace": "starfleet-083-040-01-02",
+      "expected": {
+        "spec": {
+          "containers": [
+            {
+              "name": "client",
+              "image": "curlimages/curl:8.22.0"
+            }
+          ]
+        }
+      },
+      "state": "pod"
+    }
+  ],
+  "behavior": []
+}

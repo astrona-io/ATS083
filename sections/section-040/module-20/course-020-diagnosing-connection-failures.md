@@ -1,117 +1,130 @@
----
-draft: true
-exam_objectives:
-- Troubleshooting Pod Connectivity (DNS, pod-to-pod)
----
 # Diagnosing Connection Failures
 
-This part gives an order of tests for a failing request to a Service or a pod. Each step either clears one layer or finds the fault. Run the steps in order and stop at the first failure. The commands use the playground objects, and you replace the names with your own.
+A failed request says little by itself. This page gives a fixed order of checks for a request to a Service or a pod that fails. Each check either clears one layer or finds the fault. Run the checks in order and stop at the first one that fails.
+
+![Diagram: the ordered checks, from name versus address, through endpoints, target port, pod address on the same and on another node, localhost in the server pod, to network policies](images/ordered-connectivity-checks.svg)
+
+The commands use the playground objects. Replace the names with your own. The cross-node checks use the pod `farside` from the previous page. If you did not keep it, create it again with the command there.
 
 ## Step 1: Test the name and the address separately
 
-First check whether the name resolves. Request the ClusterIP of the Service directly:
+First check whether the name is the problem. Send the request to the ClusterIP of the Service:
 
 ```sh
 kubectl -n starfleet get service probe -o jsonpath='{.spec.clusterIP}'
-kubectl -n starfleet exec shuttle -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://CLUSTER_IP:9898/
+kubectl -n starfleet exec shuttle -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://<CLUSTER_IP>:9898/
 ```
 
-A request that works with the address and fails with the name is a DNS problem. A request that fails with both continues with step 2.
+If the request works with the address and fails with the name, the fault is DNS. Go to the module **Troubleshooting Pod DNS**. If it fails with both, continue with step 2.
 
 ## Step 2: Check the endpoints
 
 ```sh
-kubectl -n starfleet get endpointslices -l kubernetes.io/service-name=probe
 kubectl -n starfleet describe service probe
+kubectl -n starfleet get endpointslices -l kubernetes.io/service-name=probe
 ```
 
 The output of `describe` lists `Selector`, `Port`, `TargetPort` and `Endpoints`. If the endpoints are empty, the Service has no pod to send traffic to. There are three causes:
 
-- The selector does not match the labels of any pod. Read both with `kubectl -n starfleet get pods --show-labels` and compare each key and value.
-- The pods match but are not ready. Read the readiness status with `kubectl -n starfleet get pods` and the events with `kubectl -n starfleet describe pod`.
-- The pods are in a different namespace. A Service selects only pods in its own namespace.
+- The selector matches no pod. Read the pod labels with `kubectl -n starfleet get pods --show-labels` and compare each key and value with the selector.
+- The pods match but are not ready. Read the `READY` column with `kubectl -n starfleet get pods` and the events with `kubectl -n starfleet describe pod <name>`.
+- The pods are in another namespace. A Service selects only pods in its own namespace.
 
 ## Step 3: Check the target port
 
-If the endpoints exist, compare the `targetPort` of the Service with the port that the container listens on. The container port is in the Deployment under `containerPort`, but that field is only documentation. The real port is whatever the process listens on. A wrong `targetPort` gives a refused connection or a reset, because the packet reaches the pod and nothing answers on that port.
+If the endpoints exist, compare the `targetPort` of the Service with the port the container listens on:
 
 ```sh
 kubectl -n starfleet get service probe -o jsonpath='{.spec.ports}'
 kubectl -n starfleet get pods -l app=probe -o jsonpath='{.items[0].spec.containers[0].ports}'
 ```
 
+The `containerPort` field in the pod is documentation only. The real port is the one the process listens on. If `targetPort` is a name, such as `http`, the pod must have a container port with that name. A wrong `targetPort` gives a refused connection, because the packet reaches the pod and nothing listens on that port.
+
 ## Step 4: Bypass the Service and test the pod
 
-Request the pod address directly, from a client in the same namespace and from a client on another node:
+Send the request straight to a pod address, without the Service:
 
 ```sh
 kubectl -n starfleet get pods -o wide
-kubectl -n starfleet exec shuttle -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://POD_IP:9898/
+kubectl -n starfleet exec shuttle -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://<POD_IP>:9898/
 ```
 
-If this works and the request through the Service does not, the fault is in the Service objects or in the rules of kube-proxy. If this also fails, the fault is in the pod or in the pod network, and the Service is not the cause.
+If this works and the request through the Service does not, the fault is in the Service objects or in the node rules of kube-proxy. If this also fails, the fault is in the pod or in the pod network, and the Service is not the cause.
 
-## Step 5: Separate a pod fault from a network fault
+## Step 5: Compare same node and other node
 
-Ask the pod itself. Request localhost from inside the server pod, or read its logs:
+The `NODE` column of `kubectl get pods -o wide` shows where each pod runs. Send the same request from a client on the same node as the server and from a client on another node:
+
+```sh
+kubectl -n starfleet exec farside -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://<POD_IP>:9898/
+```
+
+If the request works on the same node and times out across nodes, the fault is the path between the nodes: the overlay of the network plugin, a firewall that drops UDP 8472, or a missing route. If it fails in both cases, the fault is in the pod itself.
+
+To place a client on a chosen node, give the pod a `nodeSelector` on the label `kubernetes.io/hostname` with the node name from `kubectl get nodes`. A control-plane node also needs a toleration for its taint, as `farside` has.
+
+## Step 6: Ask the server pod itself
+
+Check whether the application answers inside its own pod:
 
 ```sh
 kubectl -n starfleet logs deployment/probe
 kubectl -n starfleet exec deployment/probe -- wget -q -O- -T 5 http://127.0.0.1:9898/readyz
 ```
 
-The second command depends on a tool in the image. If the image does not have it, use the logs or a debug container with `kubectl debug`. If the application answers on localhost and not from another pod, the problem lies between the pods. If it does not answer on localhost either, the application is the problem.
-
-## Step 6: Compare same node and other node
-
-The pods of the cluster are on two nodes. Find which node each pod runs on with `kubectl get pods -A -o wide`. Test the client and server on the same node, and then on different nodes. A request that works on one node and fails across nodes points to the node-to-node path of the network plugin: the overlay, the firewall between nodes or a route. A request that fails in both cases points to the pod, the Service or the policy.
-
-For a cross-node check, place a client pod on a chosen node with a `nodeSelector` on the label `kubernetes.io/hostname`. Use the node name from `kubectl get nodes`.
+The second command needs `wget` in the image. If the image has no such tool, read the logs or use a debug container with `kubectl debug`. If the application answers on localhost but not from another pod, the problem lies between the pods. If it does not answer on localhost either, the application is the problem.
 
 ## Step 7: Check for rules that drop traffic
 
-NetworkPolicy objects can drop traffic. Check them first:
+NetworkPolicy objects can drop traffic:
 
 ```sh
 kubectl get networkpolicy -A
 ```
 
-The default flannel installation does not enforce NetworkPolicy, so a policy in such a cluster has no effect. A cluster with a network plugin that enforces policies treats it differently.
+The flannel plugin in the playground does not enforce NetworkPolicy, so a policy there has no effect. With a plugin that enforces policies, a policy that selects the client or the server pod can drop the traffic and cause a timeout.
 
-## Step 8: Apply one change and test again
+## Step 8: Change one thing and test again
 
-Change one thing and repeat the failing request. For a Service that points at the wrong label or the wrong port, a patch is enough:
+Change one field and repeat the failing request. For a Service with a wrong selector, set the right one:
 
 ```sh
-kubectl -n starfleet patch service probe --type merge -p '{"spec":{"selector":{"app":"probe"},"ports":[{"port":9898,"targetPort":9898}]}}'
+kubectl -n starfleet set selector service probe app=probe
 ```
 
-The EndpointSlice is updated by the control plane within a short time. Read it again before you test the request.
+For a wrong port, change `targetPort` with `kubectl -n starfleet edit service probe`. The control plane updates the EndpointSlice within a short time. Read it again before you test the request.
 
 ## Reading the result
 
 | Result | Where to look |
 | --- | --- |
-| Name does not resolve, address works | The cluster DNS |
-| Refused immediately, no endpoints | The selector and the readiness of the pods |
-| Refused immediately, endpoints exist | The `targetPort` and the listening port |
+| Name fails, address works | The pod DNS settings and the cluster DNS |
+| Refused at once, no endpoints | The selector and the readiness of the pods |
+| Refused at once, endpoints exist | The `targetPort` and the port the process listens on |
 | Timeout through the Service and by pod address | The pod network or a drop rule |
-| Timeout only across nodes | The node-to-node path of the network plugin |
+| Timeout only across nodes | The path between the nodes |
 | HTTP 404 or 503 | The application |
 
 ## Try it
 
-<!-- astrona:playground:renew -->
-
-Break the Service in the playground, then find the fault with the steps above. Patch the selector to a label that no pod has:
+Break the Service in the playground, then find the fault with the steps above. Set the selector to a label that no pod has:
 
 ```sh
-kubectl -n starfleet patch service probe --type merge -p '{"spec":{"selector":{"app":"nobody"}}}'
+kubectl -n starfleet set selector service probe app=nobody
 ```
 
-Run steps 1 to 3 and note how the endpoints and the request result change. Then restore the selector to `app: probe`.
+Run steps 1 to 3, and note how the endpoints and the result of the request change. Then set the selector back to `app=probe`. When you are done, delete `farside`:
+
+```sh
+kubectl -n starfleet delete pod farside
+```
 
 ## Common pitfalls
 
 > [!WARNING]
-> A working request from one pod does not prove that the Service is healthy for all clients. The result of a Service request depends on which endpoint the rules pick, and one broken endpoint fails only some requests. Repeat a request several times, and check every endpoint address, when the failures are not constant.
+> One working request does not prove that the Service works for every client. The node rules pick one endpoint per connection, so one broken endpoint fails only some requests. When failures come and go, repeat the request several times and test each endpoint address.
+>
+> Do not change the Deployment labels to match a wrong Service selector. That rolls every pod and can break other Services that use the same labels. Compare both sides and change the side that is wrong.
+>
+> Two pods on the same node do not test the path between nodes. Check the `NODE` column before you trust a cross-node result.

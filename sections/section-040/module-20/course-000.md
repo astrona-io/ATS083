@@ -1,38 +1,36 @@
----
-draft: true
-exam_objectives:
-- Troubleshooting Pod Connectivity (DNS, pod-to-pod)
----
 # Troubleshooting Pod-to-Pod Connectivity
 
-When a request from one pod to another pod or to a Service fails, the cause can sit in many places: the name, the Service, the endpoints, the port, the pod itself, or the network between two nodes. Guessing wastes time. This module teaches a fixed order of tests that narrows the fault to one layer.
+When a request from one pod to another pod or to a Service fails, the cause can sit in many places: the name, the Service, its endpoints, the port, the pod itself, or the network between two nodes. Guessing wastes time. This module teaches a fixed order of checks that narrows the fault to one layer.
 
-You will learn how a request to a Service is turned into a request to a pod, which objects hold the data for that step, and how to compare them. You will also separate faults of the Service layer from faults of the pod network.
+## What you will learn
 
-The module has two parts. The first part explains how a Service finds its pods and how traffic reaches them. The second part gives the diagnosis order, the meaning of each failure type and the commands for each check.
+After this module, you can:
 
-## Learning objectives
+- explain how a Service selector, its EndpointSlices and `targetPort` decide where traffic goes;
+- read the `ready`, `serving` and `terminating` conditions of an endpoint;
+- explain how flannel carries a packet from a pod on one node to a pod on another node;
+- tell a name problem, a Service problem and a pod network problem apart;
+- tell a refused connection, a timeout and a reset apart;
+- test pod-to-pod traffic by pod address, also across nodes.
 
-After this module you can:
+## How the module is laid out
 
-- Explain how a Service selector, EndpointSlices and `targetPort` decide where traffic goes.
-- Tell a name problem, a Service problem and a pod network problem apart.
-- Explain the difference between a refused connection, a timeout and a reset.
-- Find why a Service has no endpoints.
-- Test pod-to-pod traffic directly by pod address, also across nodes.
+You start with **How Service Traffic Reaches A Pod**, which follows one request from a client pod through the node rules and the pod network to a server pod on another node. **Diagnosing Connection Failures** then gives the ordered checks, the meaning of each failure type and the commands for each check. A lab follows the second part.
 
 ## Before you start
 
-You need Kubernetes basics: pods, labels, Services and the commands `kubectl get`, `kubectl exec` and `kubectl describe`.
+You should know the Kubernetes basics: pods, labels, Services, and the commands `kubectl get`, `kubectl exec` and `kubectl describe`. The module **Troubleshooting Pod DNS** covers the name side, which this module checks first.
 
-Your playground is a two-node kind cluster running Kubernetes 1.35 with flannel v0.28.10. Everything works at the start.
+## Your playground
+
+Your playground is a `kind` cluster with two nodes that runs Kubernetes v1.35 with the flannel network plugin. Everything works at the start. The cluster already runs these workloads:
 
 | Namespace | Object | What it is |
 | --- | --- | --- |
-| `starfleet` | Deployment `probe` and Service `probe` | A small HTTP server on port 9898 |
-| `starfleet` | Pod `shuttle` | A client pod with `curl` |
-| `outpost` | Pod `drifter` | A client pod with `curl` in another namespace |
+| `starfleet` | `probe` Deployment and `probe` Service | A small web server (podinfo) on port 9898 |
+| `starfleet` | `shuttle` pod | A client pod with `curl` |
+| `outpost` | `drifter` pod | A client pod with `curl`, in another namespace |
 
-`kubectl` already points at the playground cluster. Launch the playground now and keep it running while you read the parts:
+`kubectl` already points at the playground cluster. Start your playground now and keep it running while you read:
 
 <!-- astrona:playground -->

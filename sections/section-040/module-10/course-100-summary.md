@@ -1,24 +1,20 @@
----
-draft: true
-exam_objectives:
-- Troubleshooting Pod Connectivity (DNS, pod-to-pod)
----
 # Summary
 
-A pod resolves names through `/etc/resolv.conf`. The file holds the ClusterIP of the Service `kube-dns` as nameserver, a `search` list that starts with the namespace of the pod, and `ndots:5`. A short name such as `probe` is completed with the search suffixes. A name from another namespace needs at least the namespace, for example `probe.starfleet`.
+A pod resolves names through `/etc/resolv.conf`, which the kubelet writes when the pod starts. With the usual policy, the file holds the ClusterIP of the Service `kube-dns` as nameserver, a search list that starts with the namespace of the pod, and `ndots:5`. A short name such as `probe` gets each search suffix in turn, so it finds a Service in the same namespace. A Service in another namespace needs at least the namespace in the name, such as `probe.starfleet`.
 
-## What you learned
+The field `dnsPolicy` decides what goes into the file. `ClusterFirst` is the default and gives the cluster resolver. `Default` copies the resolver of the node, so Service names fail. A `hostNetwork` pod needs `ClusterFirstWithHostNet`, because with `ClusterFirst` it falls back to the node's resolver. `None` writes only what `dnsConfig` lists, and `dnsConfig` with the other policies adds nameservers, search domains and options to what the policy produces. None of these fields can change on a running pod, so a fix means a new pod.
 
-CoreDNS runs as the Deployment `coredns` in `kube-system` behind the Service `kube-dns`. Its configuration is the Corefile in the ConfigMap `coredns`. The `kubernetes` plugin answers the zone `cluster.local` from the API, and the `forward` plugin sends all other names to the upstream servers. If the zone in the Corefile and the domain in the search list differ, cluster names return `NXDOMAIN` while the CoreDNS pods stay ready.
+To diagnose a DNS fault, go from the pod outwards and stop at the first failure. Compare the name with the ClusterIP, read the resolver file, read the DNS fields of the pod spec, check the `kube-dns` Service, its EndpointSlice and the CoreDNS pods, and ask for the name from a fresh pod with `nslookup`. A negative answer (`NXDOMAIN`) means the server works and the name does not exist. A timeout means the question got no answer.
 
-The diagnosis goes from the pod outwards: separate the name from the address, read the resolver file, check the Service, the endpoints and the pods, ask for the name with a lookup tool, and read the Corefile. A negative answer means CoreDNS works and does not know the name. A timeout means that the query did not arrive or was not answered.
+Kubernetes defines which names exist. A normal Service has an `A` or `AAAA` record with its ClusterIP and an SRV record for each named port. A headless Service resolves to its ready pod addresses. A pod has a record built from its IP address, and a stable name `<hostname>.<subdomain>.<namespace>.svc.cluster.local` when it sets `hostname` and `subdomain` and a headless Service with the subdomain's name selects it.
 
-After a Corefile change, restart the Deployment and test again. The field `dnsPolicy` of a pod cannot be changed while the pod runs, so a pod with a wrong policy is created again.
+Key facts to remember:
 
-- `nameserver`, `search` and `ndots` decide how a name is tried.
-- The `kubernetes` plugin zone must equal the cluster domain.
-- `NXDOMAIN` is a negative answer; a timeout is no answer.
-- Edit the ConfigMap, restart CoreDNS, test from a pod.
-- Recreate a pod to change its DNS policy.
+- `Default` is not the default DNS policy; `ClusterFirst` is.
+- `hostNetwork: true` needs `dnsPolicy: ClusterFirstWithHostNet` to resolve Service names.
+- `dnsPolicy: "None"` needs at least one nameserver in `dnsConfig`.
+- Names with fewer dots than `ndots` go through the search list first.
+- SRV records exist only for named ports: `_<port>._<protocol>.<service>.<namespace>.svc.cluster.local`.
+- Per-pod names need a headless Service whose name equals the pods' `subdomain`, and ready pods.
 
 <!-- astrona:playground:destroy -->

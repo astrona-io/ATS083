@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
-# Reference solution. Run only by `astrona test`.
 set -euo pipefail
-corefile="$(kubectl -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}')"
-fixed="$(printf '%s\n' "$corefile" | sed 's/kubernetes clusterx\.local/kubernetes cluster.local/')"
-kubectl -n kube-system create configmap coredns --from-literal=Corefile="$fixed" --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n kube-system rollout restart deployment/coredns
-kubectl -n kube-system rollout status deployment/coredns --timeout=180s
+context="${ASTRONA_KUBE_CONTEXT:-kind-astro-ats-083-lab-040-01-01}"
+if [[ "$(kubectl config current-context)" != "$context" ]]; then
+  printf 'Refusing to operate on another Kubernetes context\n' >&2
+  exit 1
+fi
+solution_directory="$(cd "$(dirname "$0")" && pwd)"
+# dnsPolicy and hostNetwork cannot change on a running pod: delete and create again.
+kubectl -n starfleet-083-040-01-01 delete pod shuttle beacon --ignore-not-found --wait=true
+kubectl apply -f "$solution_directory/pod-shuttle.yaml"
+kubectl apply -f "$solution_directory/pod-beacon.yaml"
+kube_dns_ip="$(kubectl -n kube-system get service kube-dns -o jsonpath='{.spec.clusterIP}')"
+sed "s/<KUBE_DNS_IP>/$kube_dns_ip/" "$solution_directory/pod-lookout.yaml" | kubectl apply -f -
+kubectl -n starfleet-083-040-01-01 wait --for=condition=Ready pod/shuttle pod/beacon --timeout=180s
+kubectl -n outpost-083-040-01-01 wait --for=condition=Ready pod/lookout --timeout=180s

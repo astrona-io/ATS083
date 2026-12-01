@@ -1,11 +1,8 @@
----
-draft: true
-exam_objectives:
-- Troubleshooting Pod Connectivity (DNS, pod-to-pod)
----
 # How Service Traffic Reaches A Pod
 
-A Service is a stable address in front of a changing set of pods. The address is virtual: no network interface owns it. Understanding what is real and what is virtual tells you where to look when a request fails. This part follows a request from the client pod to the server pod.
+A Service is a stable address in front of a changing set of pods. The address is virtual: no network interface owns it. Knowing what is real and what is virtual tells you where to look when a request fails.
+
+On this page, you follow a request from a client pod to a server pod on another node. You see which objects hold the data for each step, and how the pod network carries the packet between the nodes.
 
 ## The objects that describe a Service
 
@@ -25,9 +22,21 @@ kubectl -n starfleet get pods --show-labels -o wide
 
 ## How the selector fills the endpoints
 
-The endpoint controller watches Services and pods. For each Service with a selector it lists the pods in the same namespace whose labels contain every key and value of the selector. A pod that matches and is ready becomes an endpoint with its pod address and its port. A pod that matches but is not ready is listed too, with the condition `ready: false`, and receives no traffic.
+The EndpointSlice controller in the control plane watches Services and pods. For each Service with a selector, it lists the pods in the same namespace whose labels contain every key and value of the selector. Each matching pod becomes an endpoint with its pod address.
 
-If no pod matches, the EndpointSlice has no endpoints and the Service has nothing to forward to. A typing error in the selector therefore does not cause an error message. The Service object looks normal, and the failure shows up only when a client sends a request.
+An endpoint carries three conditions:
+
+- `ready` is true when the pod is ready. Only ready endpoints get normal traffic.
+- `serving` is like `ready`, but it stays true while a ready pod shuts down.
+- `terminating` is true while the pod is being deleted.
+
+A Service can have more than one EndpointSlice. One slice holds up to 100 endpoints by default, and a dual-stack Service has separate slices for IPv4 and IPv6 addresses (the `addressType` field). That is why you find the slices of a Service by the label `kubernetes.io/service-name`, not by name.
+
+If no pod matches, the EndpointSlice has no endpoints and the Service has nothing to forward to. A typing error in the selector causes no error message. The Service object looks normal, and the failure shows up only when a client sends a request. Read the endpoints in one line:
+
+```sh
+kubectl -n starfleet get endpointslices -l kubernetes.io/service-name=probe -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]} ready={.conditions.ready}{"\n"}{end}'
+```
 
 ## The port mapping
 
@@ -37,23 +46,32 @@ The Service has a `port`, which is the port that clients use on the ClusterIP. I
 
 The ClusterIP is not assigned to any interface. Kube-proxy on each node watches Services and EndpointSlices and writes rules on the node. In the default mode these are iptables rules, in other modes they are IPVS or nftables rules. The rules match a packet to the ClusterIP and the Service port and rewrite the destination to one of the endpoint addresses, chosen at random. This rewrite is called destination NAT. It happens on the node of the client pod, before the packet leaves the node.
 
-After the rewrite the packet is an ordinary packet from one pod address to another pod address. If the target pod is on the same node, it goes through the bridge. If it is on another node, the network plugin carries it, which for flannel in its default mode means an encapsulated packet over the node network.
+After the rewrite, the packet is an ordinary packet from one pod address to another pod address. If the target pod is on the same node, it goes through the local bridge. If it is on another node, the network plugin carries it.
 
-```mermaid
-flowchart LR
-    A["Client pod"]
-    B["Node rules: ClusterIP to pod address"]
-    C["Same node: bridge"]
-    D["Other node: overlay"]
-    E["Server pod, targetPort"]
-    A -->|"ClusterIP:port"| B
-    B -->|"pod IP:targetPort"| C
-    B -->|"pod IP:targetPort"| D
-    C --> E
-    D --> E
+## Pod-to-pod traffic across nodes
+
+The Kubernetes network model has one rule that matters here: every pod gets its own IP address, and every pod can reach every other pod on any node by that address, without address translation. The network plugin makes this true.
+
+Flannel, the plugin in the playground, gives each node its own slice of the pod network, the pod CIDR of the node. Read them:
+
+```sh
+kubectl get nodes -o custom-columns=NAME:.metadata.name,PODCIDR:.spec.podCIDR
 ```
 
-The diagram shows why a Service can fail in two separate layers. The rules and the endpoints belong to the Service layer. The path from one pod address to another belongs to the pod network.
+A pod on the worker gets an address from the worker's slice. To reach it from the control-plane node, flannel wraps the packet in a VXLAN packet and sends it over the node network on UDP port 8472. The device `flannel.1` on each node does the wrapping and unwrapping. Each node has a route that sends the other node's pod CIDR to `flannel.1`.
+
+![Diagram: shuttle on the control-plane node sends to the ClusterIP, kube-proxy rules rewrite it to a probe pod address on the worker, and flannel.1 carries the packet in VXLAN over UDP 8472](images/cross-node-path.svg)
+
+The drawing shows the whole path. The address rewrite happens on the client's node, before flannel sees the packet. So the Service layer and the pod network fail in separate places, and you test them separately.
+
+In the playground, every pod runs on the worker, because the control-plane node carries a taint that keeps ordinary pods away. To test across nodes, start a client on the control-plane node with a matching toleration:
+
+```sh
+kubectl -n starfleet run farside --image=curlimages/curl:8.22.0 --overrides='{"spec":{"nodeSelector":{"node-role.kubernetes.io/control-plane":""},"tolerations":[{"key":"node-role.kubernetes.io/control-plane","operator":"Exists","effect":"NoSchedule"}]}}' -- sh -c 'while true; do sleep 30; done'
+kubectl -n starfleet get pods -o wide
+```
+
+The `NODE` column shows `farside` on the control-plane node and the `probe` pod on the worker.
 
 ## What the failure looks like
 
@@ -76,16 +94,15 @@ A Service name is only unique inside a namespace. From another namespace, the sh
 
 ## Try it
 
-<!-- astrona:playground:renew -->
-
-Read the three objects of `probe` with the commands above and match the labels of the pod with the selector of the Service. Then read the pod address and send a request straight to the pod, without the Service:
+Read the three objects of `probe` with the commands above and match the labels of the pods with the selector of the Service. Then read a pod address and send a request straight to the pod from `farside`, across the node boundary, without the Service:
 
 ```sh
 kubectl -n starfleet get pods -l app=probe -o jsonpath='{.items[0].status.podIP}'
-kubectl -n starfleet exec shuttle -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://POD_IP:9898/
+kubectl -n starfleet exec farside -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://<POD_IP>:9898/
+kubectl -n starfleet exec farside -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://probe:9898/
 ```
 
-Replace `POD_IP` with the address from the first command. Compare the result with a request to `http://probe:9898/`. When both work, the Service layer and the pod network are healthy.
+Replace `<POD_IP>` with the address from the first command. When both requests print `200`, the Service layer and the pod network between the nodes are healthy. Keep `farside` for the next page.
 
 ## Common pitfalls
 

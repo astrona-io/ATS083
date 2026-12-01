@@ -1,0 +1,61 @@
+{
+  "context": "kind-astro-ats-083-lab-040-01-01",
+  "cluster": "astro-ats-083-lab-040-01-01",
+  "namespace": "starfleet-083-040-01-01",
+  "resources": [
+    {
+      "kind": "deployment",
+      "name": "probe",
+      "namespace": "starfleet-083-040-01-01",
+      "expected": {
+        "metadata": {
+          "name": "probe",
+          "namespace": "starfleet-083-040-01-01"
+        },
+        "spec": {
+          "replicas": 1,
+          "template": {
+            "metadata": {
+              "labels": {
+                "app": "probe"
+              }
+            }
+          }
+        }
+      },
+      "state": "deployment"
+    },
+    {
+      "kind": "service",
+      "name": "probe",
+      "namespace": "starfleet-083-040-01-01",
+      "expected": {
+        "spec": {
+          "selector": {
+            "app": "probe"
+          },
+          "ports": [
+            {
+              "name": "http",
+              "port": 9898,
+              "targetPort": "http"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "service",
+      "name": "kube-dns",
+      "namespace": "kube-system",
+      "expected": {
+        "spec": {
+          "selector": {
+            "k8s-app": "kube-dns"
+          }
+        }
+      }
+    }
+  ],
+  "behavior": []
+}

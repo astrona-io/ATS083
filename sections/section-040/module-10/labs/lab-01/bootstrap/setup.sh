@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Creates the starting state of this environment on the empty kind cluster.
 set -euo pipefail
-if [[ "$(kubectl config current-context)" != "kind-astro-ats-083-lab-040-01-01" ]]; then
+context="${ASTRONA_KUBE_CONTEXT:-kind-astro-ats-083-lab-040-01-01}"
+if [[ "$(kubectl config current-context)" != "$context" ]]; then
   printf 'Refusing to operate on another Kubernetes context\n' >&2
   exit 1
 fi
+# Installs the CNI plugins and flannel, then creates the starting state of the lab.
 bootstrap_directory="$(cd "$(dirname "$0")" && pwd)"
 download_checked() {
   local url="$1" checksum="$2" target="$3"
@@ -24,11 +25,5 @@ kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=300s
 kubectl wait --for=condition=Ready nodes --all --timeout=180s
 kubectl -n kube-system rollout status deployment/coredns --timeout=300s
 kubectl apply -f "$bootstrap_directory/manifests/start.yaml"
-kubectl -n starfleet rollout status deployment/probe --timeout=180s
-kubectl -n starfleet wait --for=condition=Ready pod/shuttle --timeout=120s
-kubectl -n outpost wait --for=condition=Ready pod/drifter --timeout=120s
-corefile="$(kubectl -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}')"
-broken="$(printf '%s\n' "$corefile" | sed 's/kubernetes cluster\.local/kubernetes clusterx.local/')"
-kubectl -n kube-system create configmap coredns --from-literal=Corefile="$broken" --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n kube-system rollout restart deployment/coredns
-kubectl -n kube-system rollout status deployment/coredns --timeout=180s
+kubectl -n starfleet-083-040-01-01 rollout status deployment/probe --timeout=180s
+kubectl -n starfleet-083-040-01-01 wait --for=condition=Ready pod/shuttle pod/beacon --timeout=180s
