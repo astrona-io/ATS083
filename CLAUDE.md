@@ -370,7 +370,13 @@ because the kind node image has only `host-local`, `loopback`, `ptp` and
 `portmap`. It then installs flannel v0.28.11 from a checksum-verified
 manifest (namespace `kube-flannel`, DaemonSet `kube-flannel-ds`, ConfigMap
 `kube-flannel-cfg`), except where installing flannel is the task. Section 050
-adds Multus v4.3.2. Example workloads use `ghcr.io/stefanprodan/podinfo:6.15.0`
+adds Multus v4.3.2; its bootstrap raises the `kube-multus` memory limit
+from the upstream 50Mi to 200Mi, because with 50Mi the container is
+OOMKilled while it starts and pods created then get no Multus annotations.
+The section 020 labs that delete stale host-local allocation files decide by
+the container ID in each file (no `crictl pods` sandbox owns it), like their
+grader, and their bootstraps wait for `local-path-provisioner`, so a pod that
+is still starting never loses its file. Example workloads use `ghcr.io/stefanprodan/podinfo:6.15.0`
 (port 9898) and `curlimages/curl:8.22.0`. Flannel does not enforce
 NetworkPolicy, so no lab depends on it. The environment files are edited
 directly; there is no generator in the repository.

@@ -31,7 +31,9 @@ kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=300s
 kubectl wait --for=condition=Ready nodes --all --timeout=180s
 kubectl -n kube-system rollout status deployment/coredns --timeout=300s
 download_checked "https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-cni/v4.3.2/deployments/multus-daemonset.yml" "801f63ecb8891a24a48116570b843dfdae6472478cf943f57bb620c2f8399a43" "$work_directory/multus-daemonset.yml"
-sed 's#multus-cni:snapshot#multus-cni:v4.3.2#' "$work_directory/multus-daemonset.yml" | kubectl apply -f -
+# The upstream manifest limits kube-multus to 50Mi of memory, and the
+# container is then OOMKilled while it starts; give it 200Mi.
+sed -e 's#multus-cni:snapshot#multus-cni:v4.3.2#' -e 's#memory: "50Mi"#memory: "200Mi"#' "$work_directory/multus-daemonset.yml" | kubectl apply -f -
 kubectl -n kube-system rollout status daemonset/kube-multus-ds --timeout=300s
 kubectl apply -f "$bootstrap_directory/manifests/start.yaml"
 kubectl -n starfleet rollout status deployment/probe --timeout=180s

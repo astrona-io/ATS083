@@ -31,6 +31,7 @@ kubectl apply -f "$work_directory/kube-flannel.yml"
 kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=300s
 kubectl wait --for=condition=Ready nodes --all --timeout=180s
 kubectl -n kube-system rollout status deployment/coredns --timeout=300s
+kubectl -n local-path-storage rollout status deployment/local-path-provisioner --timeout=300s
 kubectl apply -f "$bootstrap_directory/manifests/start.yaml"
 kubectl -n starfleet-083-020-02-01 rollout status deployment/probe --timeout=180s
 worker_cidr="$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].spec.podCIDR}')"
