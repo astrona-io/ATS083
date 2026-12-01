@@ -17,7 +17,7 @@ The section moves from the cluster down to a single address:
 
 Each module has its own playground: a private two-node `kind` cluster that runs Kubernetes v1.37 with flannel. Start it from the first page of the module and keep it running while you read, because every page has commands to try.
 
-When a page teaches a skill you can be graded on, a lab comes right after it. A lab gives you a short task in a fresh cluster and checks your result. Each module ends with a summary, and the section ends with a capstone lab and a short knowledge check.
+When a page teaches a skill you can be graded on, a lab comes right after it. A lab gives you a short task in a fresh cluster and checks your result. Each module ends with a summary, and the section ends with a short knowledge check.
 
 ## By the end of this section
 

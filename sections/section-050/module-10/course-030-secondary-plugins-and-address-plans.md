@@ -101,10 +101,70 @@ The first command shows `192.168.100.30/24`, and the second prints `02:00:00:00:
 kubectl -n starfleet get pod pinned -o jsonpath="{.metadata.annotations['k8s\.v1\.cni\.cncf\.io/network-status']}"
 ```
 
-Remove the test objects when you are done:
+Remove these test objects before you try ipvlan. The definition uses `eth0` as a macvlan master, and a master carries macvlan or ipvlan interfaces, not both:
 
 ```sh
 kubectl delete -f pod-pinned.yaml -f networkattachmentdefinition-static-demo.yaml
+```
+
+### An ipvlan interface shares the MAC address of its master
+
+The same steps show what makes ipvlan different from macvlan. This definition builds an ipvlan interface on the node's `eth0` in mode `l2`, with `host-local` addresses. Save it as `networkattachmentdefinition-ipvlan-demo.yaml`:
+
+```yaml
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: ipvlan-demo
+  namespace: starfleet
+spec:
+  config: '{"cniVersion": "1.0.0", "name": "ipvlan-demo", "type": "ipvlan", "master": "eth0", "mode": "l2", "ipam": {"type": "host-local", "subnet": "192.168.110.0/24"}}'
+```
+
+Then save this pod as `pod-shared-mac.yaml`. The text after `@` in the annotation names the interface `side0` instead of `net1`:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: shared-mac
+  namespace: starfleet
+  annotations:
+    k8s.v1.cni.cncf.io/networks: ipvlan-demo@side0
+spec:
+  containers:
+  - name: client
+    image: curlimages/curl:8.22.0
+    command: ["sh", "-c", "while true; do sleep 30; done"]
+```
+
+Apply both files and wait for the pod:
+
+```sh
+kubectl apply -f networkattachmentdefinition-ipvlan-demo.yaml
+kubectl apply -f pod-shared-mac.yaml
+kubectl -n starfleet wait --for=condition=Ready pod/shared-mac --timeout=120s
+```
+
+Read the MAC address of `side0` in the pod and the name of the node that runs it:
+
+```sh
+kubectl -n starfleet exec shared-mac -- cat /sys/class/net/side0/address
+kubectl -n starfleet get pod shared-mac -o jsonpath='{.spec.nodeName}{"\n"}'
+```
+
+The node's `eth0` is not visible from the pod, because the pod's own `eth0` belongs to the flannel `veth` pair. A node debug pod runs in the network namespace of the node, so it sees the node's `eth0`. Start one on the node from the last command, then run `cat /sys/class/net/eth0/address` in its shell and leave with `exit`:
+
+```sh
+kubectl debug node/<NODE_NAME> -it --image=curlimages/curl:8.22.0 -- sh
+```
+
+Both MAC addresses are the same: the `ipvlan` plugin gave `side0` the MAC address of its master. A macvlan interface on the same master would show a MAC address of its own. Remove the test objects and the `node-debugger-...` pod in the `default` namespace when you are done:
+
+```sh
+kubectl delete -f pod-shared-mac.yaml -f networkattachmentdefinition-ipvlan-demo.yaml
+kubectl get pods -n default
+kubectl delete pod -n default <NODE_DEBUGGER_POD>
 ```
 
 ## Common pitfalls

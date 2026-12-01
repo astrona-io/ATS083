@@ -238,8 +238,7 @@ the convention; copy from it. In short:
 
 - **Own namespaces.** Name each namespace `<role>-<training>-<section>-<module>-<lab>`
   from the lab's `metadata.name`: `starfleet-083-020-10-01`,
-  `outpost-083-020-10-01`; a capstone uses `cap` for module and lab:
-  `starfleet-083-020-cap`. Never a bare `starfleet`, `outpost` or `dock`.
+  `outpost-083-020-10-01`. Never a bare `starfleet`, `outpost` or `dock`.
 - **Keep the context guard; no hardcoded cluster.** Every script and helper
   refuses to run unless `kubectl config current-context` is the lab's own
   context, read from `${ASTRONA_KUBE_CONTEXT:-kind-astro-<lab>}` so the guard
@@ -345,14 +344,13 @@ duplicate the CoreDNS lessons of ATS084.
 ### Playground and graded lab scope
 
 Each module has one private, ungraded playground (`module-N0/playground/`) and
-graded labs (`module-N0/labs/lab-NN/`). Each section also ends with a
-capstone lab (`section-0N0/capstone/labs/lab-01`). Register each graded task,
-its launch entry and its solution directly after the reading it practises
-(the capstone after the last module of its section). Capstones are kept as
-section labs by maintainer decision (2026-12-01), and they may exceed the
-3–5 checks and 20-minute limit of a module lab. Today every ATS083 capstone
-has 3–4 checks and takes 20 minutes or less. Use context guards and
-bounded waits; node commands may target only this environment's containers.
+graded labs (`module-N0/labs/lab-NN/`). Register each graded task, its
+launch entry and its solution directly after the reading it practises. A
+section has no section-wide lab of its own (removed by maintainer decision on
+2026-12-01). Every gradeable skill is graded by a module lab in the module that teaches
+it, with 3–5 checks and an exam time of 20 minutes or less. Use context
+guards and bounded waits; node commands may target only this environment's
+containers.
 
 No lab or playground in this repo has been run end to end yet: only static
 checks have run (`astrona validate`, `bash -n`, a YAML parse and the
@@ -423,9 +421,8 @@ terminal with `kubectl`, `ip`, `iptables`, `nft` and `tcpdump`. Web UIs
 ### Naming
 
 - Playground: `ats-083-playground-<section>-<module>`.
-- Lab: `ats-083-lab-<section>-<module>-<lab>`; capstone: `ats-083-lab-<section>-cap`.
-- Lab namespaces: `<role>-083-<section>-<module>-<lab>`, capstone
-  `<role>-083-<section>-cap`.
+- Lab: `ats-083-lab-<section>-<module>-<lab>`.
+- Lab namespaces: `<role>-083-<section>-<module>-<lab>`.
 - Repository: `ssh://git@github.com/astrona-io/ATS083.git`.
 - Topic: `core-infrastructure-and-cni`. Tags start with `ckne` and
   `core-infrastructure-and-cni`.
@@ -447,7 +444,7 @@ self-contained-page and Mermaid rules apply throughout.
 
 Write original single-choice questions as YAML question banks. Each section has
 one `sections/section-0N0/quiz.yaml` with 5–15 questions, registered after the
-section's capstone, and the course ends with `sections/final-domain-quiz.yaml`.
+summary of the section's last module, and the course ends with `sections/final-domain-quiz.yaml`.
 Use the versioned contract in `scripts/ci/question-bank.schema.json`: stable
 IDs, one correct option, per-option feedback, a measurable learning objective
 and source reading paths for author traceability.

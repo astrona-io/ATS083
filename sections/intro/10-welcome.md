@@ -20,6 +20,6 @@ The examples use a small application. The `probe` Deployment and Service in the 
 
 ## How the course is laid out
 
-The course has five sections, one for each exam objective. A section has two modules. A module has a landing page, two reading parts, a graded lab and a summary. Each module has a playground, which is a private cluster for the hands-on steps. Each section ends with a capstone lab and a knowledge check, and the course ends with a final knowledge check.
+The course has five sections, one for each exam objective. A section has two modules. A module has a landing page, a few reading parts with a graded lab after each part that teaches a gradeable skill, and a summary. Each module has a playground, which is a private cluster for the hands-on steps. Each section ends with a knowledge check, and the course ends with a final knowledge check.
 
 Read each part in order. Run the commands in the playground as you read. Then solve the lab task in its own environment before you open the solution.

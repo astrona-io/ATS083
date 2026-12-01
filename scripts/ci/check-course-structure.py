@@ -20,11 +20,10 @@ DESTROY = '<!-- astrona:playground:destroy -->'
 
 
 def lab_suffix(name):
-    # Module labs are ats-083-lab-<section>-<module>-<lab>; a section's
-    # capstone is ats-083-lab-<section>-cap.
-    match = re.fullmatch(r'ats-083-lab-(\d{3})-(\d{2}-\d{2}|cap)', name)
+    # Labs are ats-083-lab-<section>-<module>-<lab>.
+    match = re.fullmatch(r'ats-083-lab-(\d{3})-(\d{2}-\d{2})', name)
     if not match:
-        raise ValueError(f'{name}: lab name must be ats-083-lab-<section>-<module>-<lab> or ats-083-lab-<section>-cap')
+        raise ValueError(f'{name}: lab name must be ats-083-lab-<section>-<module>-<lab>')
     return '083-' + '-'.join(match.groups())
 
 
