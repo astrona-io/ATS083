@@ -47,21 +47,19 @@ modules:
     title: "The CNI Configuration And Binary Directories"
     path: sections/section-010/module-10/course-010-cni-configuration-and-binary-directories.md
   - type: reading
-    title: "The CNI Operations And Their Result"
-    path: sections/section-010/module-10/course-020-cni-operations-and-result.md
-  - type: reading
-    title: "Record The CNI Configuration Of The Nodes - Task"
+    title: "Remove A Stale CNI Configuration From A Node — Task"
     path: sections/section-010/module-10/labs/lab-01/question.md
   - type: lab
-    title: "Record The CNI Configuration Of The Nodes"
+    title: "Remove A Stale CNI Configuration From A Node"
     path: sections/section-010/module-10/labs/lab-01
     difficulty: intermediate
-    estimated_duration: 20m
+    estimated_duration: 15m
     topic: core-infrastructure-and-cni
     task_kind: build
     learning_goals:
-    - "Read the CNI configuration that flannel installs on every node"
-    - "Identify the plugin chain and the network name"
+    - "Find the CNI configuration file that the container runtime uses on a node"
+    - "Move a stale configuration file that sorts before the flannel list out of /etc/cni/net.d"
+    - "Prove that new pods on the node get flannel addresses and reach a Service"
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -76,6 +74,15 @@ modules:
     - name: "Network plugins"
       url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
   - type: reading
+    title: "Remove A Stale CNI Configuration From A Node — Solution"
+    path: sections/section-010/module-10/labs/lab-01/solution.md
+  - type: reading
+    title: "The CNI Operations And Their Result"
+    path: sections/section-010/module-10/course-020-cni-operations-and-result.md
+  - type: reading
+    title: "The Network Configuration List And Versions"
+    path: sections/section-010/module-10/course-030-network-configuration-list-and-versions.md
+  - type: reading
     title: "Summary"
     path: sections/section-010/module-10/course-100-summary.md
   - type: reading
@@ -88,18 +95,19 @@ modules:
     title: "Installing And Verifying Flannel"
     path: sections/section-010/module-20/course-020-installing-and-verifying-flannel.md
   - type: reading
-    title: "Install Flannel On A Cluster Without A Network Plugin - Task"
+    title: "Install Flannel On A Cluster Without A Network Plugin — Task"
     path: sections/section-010/module-20/labs/lab-01/question.md
   - type: lab
     title: "Install Flannel On A Cluster Without A Network Plugin"
     path: sections/section-010/module-20/labs/lab-01
     difficulty: intermediate
-    estimated_duration: 25m
+    estimated_duration: 15m
     topic: core-infrastructure-and-cni
     task_kind: build
     learning_goals:
     - "Install flannel from a pinned manifest"
-    - "Verify that the nodes become Ready and that pods receive addresses from the pod network"
+    - "Verify that the nodes become Ready and that CoreDNS becomes available"
+    - "Prove that pods on different nodes reach each other through the overlay"
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -114,22 +122,61 @@ modules:
     - name: "Network plugins"
       url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
   - type: reading
-    title: "Summary"
-    path: sections/section-010/module-20/course-100-summary.md
+    title: "Install Flannel On A Cluster Without A Network Plugin — Solution"
+    path: sections/section-010/module-20/labs/lab-01/solution.md
   - type: reading
-    title: "CNI Installation Capstone - Task"
-    path: sections/section-010/capstone/labs/lab-01/question.md
+    title: "Adding A Plugin To The Flannel Chain"
+    path: sections/section-010/module-20/course-030-adding-a-plugin-to-the-chain.md
+  - type: reading
+    title: "Add The Bandwidth Plugin To The Flannel Chain — Task"
+    path: sections/section-010/module-20/labs/lab-02/question.md
   - type: lab
-    title: "CNI Installation Capstone"
-    path: sections/section-010/capstone/labs/lab-01
-    difficulty: advanced
-    estimated_duration: 45m
+    title: "Add The Bandwidth Plugin To The Flannel Chain"
+    path: sections/section-010/module-20/labs/lab-02
+    difficulty: intermediate
+    estimated_duration: 15m
     topic: core-infrastructure-and-cni
     task_kind: build
     learning_goals:
-    - "Install flannel and prove that the nodes are Ready"
-    - "Record the CNI file name, the backend and the node count from the live cluster"
-    - "Run a pod that receives an address from the pod network"
+    - "Add the bandwidth plugin to the flannel CNI chain through the ConfigMap kube-flannel-cfg"
+    - "Roll the new chain out to every node with a DaemonSet restart"
+    - "Give a pod a bandwidth limit with pod annotations and find its tbf queue"
+    tags:
+    - ckne
+    - core-infrastructure-and-cni
+    - cni
+    - flannel
+    - bandwidth
+    - conflist
+    - daemonset
+    resources:
+    - name: "CNI bandwidth plugin"
+      url: https://www.cni.dev/plugins/current/meta/bandwidth/
+    - name: "flannel"
+      url: https://github.com/flannel-io/flannel
+    - name: "Network plugins"
+      url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+  - type: reading
+    title: "Add The Bandwidth Plugin To The Flannel Chain — Solution"
+    path: sections/section-010/module-20/labs/lab-02/solution.md
+  - type: reading
+    title: "Summary"
+    path: sections/section-010/module-20/course-100-summary.md
+  - type: reading
+    title: "Install And Configure The CNI Chain On A New Cluster — Task"
+    path: sections/section-010/capstone/labs/lab-01/question.md
+  - type: lab
+    title: "Install And Configure The CNI Chain On A New Cluster"
+    path: sections/section-010/capstone/labs/lab-01
+    difficulty: advanced
+    estimated_duration: 20m
+    topic: core-infrastructure-and-cni
+    task_kind: build
+    learning_goals:
+    - "Install flannel and prove that both nodes are Ready"
+    - "Remove a stale CNI configuration file from the worker node"
+    - "Add the bandwidth plugin to the flannel chain on every node"
+    - "Run a pod with a bandwidth limit that gets an address from the worker node's pod range"
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -145,41 +192,43 @@ modules:
       url: https://github.com/flannel-io/flannel
     - name: "Network plugins"
       url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+  - type: reading
+    title: "Install And Configure The CNI Chain On A New Cluster — Solution"
+    path: sections/section-010/capstone/labs/lab-01/solution.md
   - type: quiz
     title: "Knowledge Check: Installing and Configuring CNI Plugins"
     path: sections/section-010/quiz.yaml
+    question_count: 15
     pass_score: 70
 - id: module-020
-  title: "Managing IPAM and Pod CIDR Allocation"
-  description: "Explains how the cluster hands a pod address range to each node and how the CNI plugin allocates single pod addresses from that range."
+  title: Managing IPAM and Pod CIDR Allocation
+  description: Explains how the cluster hands a pod address range to each node and how the CNI plugin allocates single pod addresses from that range.
   status: alpha
   content:
   - type: reading
-    title: "Managing IPAM and Pod CIDR Allocation"
+    title: Managing IPAM and Pod CIDR Allocation
     path: sections/section-020/00-introduction.md
   - type: reading
-    title: "Pod CIDR Allocation To Nodes"
+    title: Pod CIDR Allocation To Nodes
     path: sections/section-020/module-10/course-000.md
   - type: reading
-    title: "The Cluster CIDR And Node Ranges"
+    title: The Cluster CIDR And Node Ranges
     path: sections/section-020/module-10/course-010-the-cluster-cidr-and-node-ranges.md
   - type: reading
-    title: "Reading Ranges In Kubernetes Objects"
+    title: Reading Ranges In Kubernetes Objects
     path: sections/section-020/module-10/course-020-reading-ranges-in-kubernetes-objects.md
   - type: reading
-    title: "Record The Pod Ranges Of The Nodes - Task"
+    title: Pin Pods To Node Pod Ranges — Task
     path: sections/section-020/module-10/labs/lab-01/question.md
   - type: lab
-    title: "Record The Pod Ranges Of The Nodes"
+    title: Pin Pods To Node Pod Ranges
     path: sections/section-020/module-10/labs/lab-01
     difficulty: intermediate
-    estimated_duration: 20m
+    estimated_duration: 10m
     topic: core-infrastructure-and-cni
     task_kind: build
     learning_goals:
-    - "Read the cluster pod network from the flannel configuration"
-    - "Read the pod CIDR that Kubernetes assigned to a node"
-    - "Find the node that runs a pod"
+    - Place one pod in the pod range of each node and record the range of every node by name.
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -189,35 +238,66 @@ modules:
     - flannel
     - nodes
     resources:
-    - name: "Kubernetes: Cluster Networking"
+    - name: 'Kubernetes: Cluster Networking'
       url: https://kubernetes.io/docs/concepts/cluster-administration/networking/
-    - name: "kube-controller-manager reference"
+    - name: kube-controller-manager reference
       url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/
   - type: reading
-    title: "Summary"
-    path: sections/section-020/module-10/course-100-summary.md
+    title: Pin Pods To Node Pod Ranges — Solution
+    path: sections/section-020/module-10/labs/lab-01/solution.md
   - type: reading
-    title: "IPAM In The CNI Plugin"
-    path: sections/section-020/module-20/course-000.md
+    title: IPv4/IPv6 Dual-Stack
+    path: sections/section-020/module-10/course-030-ipv4-ipv6-dual-stack.md
   - type: reading
-    title: "The host-local IPAM Plugin"
-    path: sections/section-020/module-20/course-010-the-host-local-ipam-plugin.md
-  - type: reading
-    title: "Capacity, Exhaustion And Overlap"
-    path: sections/section-020/module-20/course-020-capacity-exhaustion-and-overlap.md
-  - type: reading
-    title: "Trace A Pod Address To Its Node Range - Task"
-    path: sections/section-020/module-20/labs/lab-01/question.md
+    title: Request Dual-Stack Services On A Single-Stack Cluster — Task
+    path: sections/section-020/module-10/labs/lab-02/question.md
   - type: lab
-    title: "Trace A Pod Address To Its Node Range"
-    path: sections/section-020/module-20/labs/lab-01
+    title: Request Dual-Stack Services On A Single-Stack Cluster
+    path: sections/section-020/module-10/labs/lab-02
     difficulty: intermediate
-    estimated_duration: 25m
+    estimated_duration: 10m
     topic: core-infrastructure-and-cni
     task_kind: build
     learning_goals:
-    - "Match a pod address to the pod CIDR of its node"
-    - "Count the pods of a Deployment on each node range"
+    - Choose the ipFamilyPolicy that works on a single-stack cluster, switch an existing Service without a new address, and read the plural address fields.
+    tags:
+    - ckne
+    - core-infrastructure-and-cni
+    - kubernetes
+    - pod-cidr
+    - ipam
+    - flannel
+    - nodes
+    resources:
+    - name: 'Kubernetes: IPv4/IPv6 dual-stack'
+      url: https://kubernetes.io/docs/concepts/services-networking/dual-stack/
+  - type: reading
+    title: Request Dual-Stack Services On A Single-Stack Cluster — Solution
+    path: sections/section-020/module-10/labs/lab-02/solution.md
+  - type: reading
+    title: Summary
+    path: sections/section-020/module-10/course-100-summary.md
+  - type: reading
+    title: IPAM In The CNI Plugin
+    path: sections/section-020/module-20/course-000.md
+  - type: reading
+    title: The host-local IPAM Plugin
+    path: sections/section-020/module-20/course-010-the-host-local-ipam-plugin.md
+  - type: reading
+    title: Capacity, Exhaustion And Overlap
+    path: sections/section-020/module-20/course-020-capacity-exhaustion-and-overlap.md
+  - type: reading
+    title: Release Leaked Pod Addresses — Task
+    path: sections/section-020/module-20/labs/lab-01/question.md
+  - type: lab
+    title: Release Leaked Pod Addresses
+    path: sections/section-020/module-20/labs/lab-01
+    difficulty: intermediate
+    estimated_duration: 15m
+    topic: core-infrastructure-and-cni
+    task_kind: build
+    learning_goals:
+    - Free an exhausted node range by removing stale host-local allocation files while keeping the files of running pods.
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -227,27 +307,57 @@ modules:
     - host-local
     - pod-ip
     resources:
-    - name: "CNI host-local plugin"
+    - name: CNI host-local plugin
       url: https://www.cni.dev/plugins/current/ipam/host-local/
-    - name: "Kubernetes: Cluster Networking"
+    - name: 'Kubernetes: Cluster Networking'
       url: https://kubernetes.io/docs/concepts/cluster-administration/networking/
   - type: reading
-    title: "Summary"
-    path: sections/section-020/module-20/course-100-summary.md
+    title: Release Leaked Pod Addresses — Solution
+    path: sections/section-020/module-20/labs/lab-01/solution.md
   - type: reading
-    title: "IPAM Capstone - Task"
-    path: sections/section-020/capstone/labs/lab-01/question.md
+    title: Service ClusterIP Allocation
+    path: sections/section-020/module-20/course-030-service-clusterip-allocation.md
+  - type: reading
+    title: Give A Service A Static Cluster IP — Task
+    path: sections/section-020/module-20/labs/lab-02/question.md
   - type: lab
-    title: "IPAM Capstone"
-    path: sections/section-020/capstone/labs/lab-01
-    difficulty: advanced
-    estimated_duration: 45m
+    title: Give A Service A Static Cluster IP
+    path: sections/section-020/module-20/labs/lab-02
+    difficulty: intermediate
+    estimated_duration: 10m
     topic: core-infrastructure-and-cni
     task_kind: build
     learning_goals:
-    - "Record the pod CIDR of every node"
-    - "Verify that every pod address lies inside the range of its node"
-    - "Create a pod on a chosen node and check its address"
+    - Free a held cluster IP, move a Service to it, and compute the static band of the Service range.
+    tags:
+    - ckne
+    - core-infrastructure-and-cni
+    - kubernetes
+    - pod-cidr
+    - ipam
+    - host-local
+    - pod-ip
+    resources:
+    - name: 'Kubernetes: Service ClusterIP allocation'
+      url: https://kubernetes.io/docs/concepts/services-networking/cluster-ip-allocation/
+  - type: reading
+    title: Give A Service A Static Cluster IP — Solution
+    path: sections/section-020/module-20/labs/lab-02/solution.md
+  - type: reading
+    title: Summary
+    path: sections/section-020/module-20/course-100-summary.md
+  - type: reading
+    title: IPAM Capstone — Task
+    path: sections/section-020/capstone/labs/lab-01/question.md
+  - type: lab
+    title: IPAM Capstone
+    path: sections/section-020/capstone/labs/lab-01
+    difficulty: advanced
+    estimated_duration: 20m
+    topic: core-infrastructure-and-cni
+    task_kind: build
+    learning_goals:
+    - Place a pod on the worker, give it a static dual-stack-ready Service address, clean a leaked reservation and record every address range.
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -257,17 +367,21 @@ modules:
     - flannel
     - scheduling
     resources:
-    - name: "Kubernetes: Cluster Networking"
+    - name: 'Kubernetes: Cluster Networking'
       url: https://kubernetes.io/docs/concepts/cluster-administration/networking/
-    - name: "Kubernetes: Assigning Pods to Nodes"
+    - name: 'Kubernetes: Assigning Pods to Nodes'
       url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+  - type: reading
+    title: IPAM Capstone — Solution
+    path: sections/section-020/capstone/labs/lab-01/solution.md
   - type: quiz
-    title: "Knowledge Check: Managing IPAM and Pod CIDR Allocation"
+    title: 'Knowledge Check: Managing IPAM and Pod CIDR Allocation'
     path: sections/section-020/quiz.yaml
+    question_count: 13
     pass_score: 70
 - id: module-030
   title: "Using Linux Tools (iptables, ip, tcpdump) for Packet-level Issues"
-  description: "Shows how to read the network state of a pod and of a node with ip, iptables and tcpdump, and how to follow one packet from a pod through the Service rules to its destination."
+  description: "Shows how to read and repair the network state of a pod from its node with ip, crictl and nsenter, how to find the iptables and nftables rules that act on a Service request, and how to prove the packet path with tcpdump."
   status: alpha
   content:
   - type: reading
@@ -283,18 +397,22 @@ modules:
     title: "Reading Links, Routes And Neighbours"
     path: sections/section-030/module-10/course-020-reading-links-routes-and-neighbours.md
   - type: reading
-    title: "Record The Network Settings Of A Pod - Task"
+    title: "Entering A Pod Network Namespace From The Node"
+    path: sections/section-030/module-10/course-030-entering-a-pod-namespace-from-the-node.md
+  - type: reading
+    title: "Repair A Pod Interface From The Node — Task"
     path: sections/section-030/module-10/labs/lab-01/question.md
   - type: lab
-    title: "Record The Network Settings Of A Pod"
+    title: "Repair A Pod Interface From The Node"
     path: sections/section-030/module-10/labs/lab-01
     difficulty: intermediate
-    estimated_duration: 20m
+    estimated_duration: 15m
     topic: core-infrastructure-and-cni
     task_kind: build
     learning_goals:
-    - "Read the address, MAC address and MTU of the interface of a pod"
-    - "Read the default gateway of a pod from its routing table"
+    - "Find the process ID of a pod container on its node with crictl"
+    - "Restore the default route and MTU of a pod with nsenter and ip"
+    - "Match a pod's eth0 to its host veth by interface index"
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -309,10 +427,13 @@ modules:
     - name: "network_namespaces(7) manual page"
       url: https://man7.org/linux/man-pages/man7/network_namespaces.7.html
   - type: reading
+    title: "Repair A Pod Interface From The Node — Solution"
+    path: sections/section-030/module-10/labs/lab-01/solution.md
+  - type: reading
     title: "Summary"
     path: sections/section-030/module-10/course-100-summary.md
   - type: reading
-    title: "Packet-level Tools: iptables And tcpdump"
+    title: "Packet-level Tools: iptables, nftables And tcpdump"
     path: sections/section-030/module-20/course-000.md
   - type: reading
     title: "iptables And The Service Rules"
@@ -321,19 +442,22 @@ modules:
     title: "Capturing Packets With tcpdump"
     path: sections/section-030/module-20/course-020-capturing-packets-with-tcpdump.md
   - type: reading
-    title: "Record The Service Path Of probe - Task"
+    title: "nftables And The iptables Backends"
+    path: sections/section-030/module-20/course-030-nftables-and-the-iptables-backends.md
+  - type: reading
+    title: "Remove Node Rules That Drop Service Traffic — Task"
     path: sections/section-030/module-20/labs/lab-01/question.md
   - type: lab
-    title: "Record The Service Path Of probe"
+    title: "Remove Node Rules That Drop Service Traffic"
     path: sections/section-030/module-20/labs/lab-01
     difficulty: intermediate
-    estimated_duration: 25m
+    estimated_duration: 15m
     topic: core-infrastructure-and-cni
     task_kind: build
     learning_goals:
-    - "Read the virtual address and target port of a Service"
-    - "Find the pod address that the Service rules send traffic to"
-    - "Find the node that runs the backend pod and the kube-proxy pods"
+    - "Name the backend of the iptables command with iptables -V"
+    - "Find and delete a raw-table iptables rule without touching the kube-proxy rules"
+    - "Find and delete an nftables table that iptables-save does not show"
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -348,22 +472,25 @@ modules:
     - name: "iptables(8) manual page"
       url: https://man7.org/linux/man-pages/man8/iptables.8.html
   - type: reading
+    title: "Remove Node Rules That Drop Service Traffic — Solution"
+    path: sections/section-030/module-20/labs/lab-01/solution.md
+  - type: reading
     title: "Summary"
     path: sections/section-030/module-20/course-100-summary.md
   - type: reading
-    title: "Packet-level Capstone - Task"
+    title: "Trace And Repair A Broken Pod Path — Task"
     path: sections/section-030/capstone/labs/lab-01/question.md
   - type: lab
-    title: "Packet-level Capstone"
+    title: "Trace And Repair A Broken Pod Path"
     path: sections/section-030/capstone/labs/lab-01
     difficulty: advanced
-    estimated_duration: 45m
+    estimated_duration: 20m
     topic: core-infrastructure-and-cni
     task_kind: build
     learning_goals:
-    - "Read interface settings of a pod and the Service data of probe"
-    - "Run a pod in the network namespace of its node"
-    - "Reach a Service from the node network namespace"
+    - "Restore a missing pod default route from the node with crictl and nsenter"
+    - "Remove an nftables rule that drops forwarded Service traffic"
+    - "Capture the Service reply with tcpdump in a host-network pod"
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -377,20 +504,24 @@ modules:
       url: https://kubernetes.io/docs/reference/networking/virtual-ips/
     - name: "ip(8) manual page"
       url: https://man7.org/linux/man-pages/man8/ip.8.html
+  - type: reading
+    title: "Trace And Repair A Broken Pod Path — Solution"
+    path: sections/section-030/capstone/labs/lab-01/solution.md
   - type: quiz
     title: "Knowledge Check: Using Linux Tools (iptables, ip, tcpdump) for Packet-level Issues"
     path: sections/section-030/quiz.yaml
+    question_count: 12
     pass_score: 70
 - id: module-040
   title: "Troubleshooting Pod Connectivity (DNS, pod-to-pod)"
-  description: "Teaches a fixed order of checks for broken name resolution and broken pod-to-pod and Service traffic, and how to read the live objects that explain each failure."
+  description: "Teaches pod-level DNS (resolv.conf, DNS policies, dnsConfig, Service and pod records) and a fixed order of checks for broken pod-to-pod and Service traffic, also across nodes."
   status: alpha
   content:
   - type: reading
     title: "Troubleshooting Pod Connectivity (DNS, pod-to-pod)"
     path: sections/section-040/00-introduction.md
   - type: reading
-    title: "Troubleshooting Cluster DNS"
+    title: "Troubleshooting Pod DNS"
     path: sections/section-040/module-10/course-000.md
   - type: reading
     title: "How Pods Resolve Names"
@@ -399,19 +530,19 @@ modules:
     title: "Diagnosing DNS Failures"
     path: sections/section-040/module-10/course-020-diagnosing-dns-failures.md
   - type: reading
-    title: "Restore Cluster DNS - Task"
+    title: "Repair Pod DNS Policies — Task"
     path: sections/section-040/module-10/labs/lab-01/question.md
   - type: lab
-    title: "Restore Cluster DNS"
+    title: "Repair Pod DNS Policies"
     path: sections/section-040/module-10/labs/lab-01
     difficulty: intermediate
-    estimated_duration: 25m
+    estimated_duration: 15m
     topic: core-infrastructure-and-cni
     task_kind: troubleshooting
     learning_goals:
-    - "Find a DNS fault by testing resolution from a pod"
-    - "Read and correct the CoreDNS Corefile"
-    - "Restart CoreDNS and confirm that Service names resolve again"
+    - "Repair a pod whose dnsPolicy Default bypasses the cluster DNS"
+    - "Give a hostNetwork pod the ClusterFirstWithHostNet policy"
+    - "Write a dnsConfig with a nameserver, a search domain and ndots for dnsPolicy None"
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -424,6 +555,40 @@ modules:
       url: https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/
     - name: "CoreDNS kubernetes plugin"
       url: https://coredns.io/plugins/kubernetes/
+    - name: "Kubernetes: DNS for Services and Pods"
+      url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+  - type: reading
+    title: "Repair Pod DNS Policies — Solution"
+    path: sections/section-040/module-10/labs/lab-01/solution.md
+  - type: reading
+    title: "DNS Records For Services And Pods"
+    path: sections/section-040/module-10/course-030-dns-records-for-services-and-pods.md
+  - type: reading
+    title: "Give Pods DNS Names With A Headless Service — Task"
+    path: sections/section-040/module-10/labs/lab-02/question.md
+  - type: lab
+    title: "Give Pods DNS Names With A Headless Service"
+    path: sections/section-040/module-10/labs/lab-02
+    difficulty: intermediate
+    estimated_duration: 12m
+    topic: core-infrastructure-and-cni
+    task_kind: build
+    learning_goals:
+    - "Create a headless Service with a named port"
+    - "Give pods stable DNS names with hostname and subdomain"
+    - "Resolve a per-pod name from a client pod"
+    tags:
+    - ckne
+    - core-infrastructure-and-cni
+    - kubernetes
+    - dns
+    - services
+    resources:
+    - name: "Kubernetes: DNS for Services and Pods"
+      url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+  - type: reading
+    title: "Give Pods DNS Names With A Headless Service — Solution"
+    path: sections/section-040/module-10/labs/lab-02/solution.md
   - type: reading
     title: "Summary"
     path: sections/section-040/module-10/course-100-summary.md
@@ -437,19 +602,20 @@ modules:
     title: "Diagnosing Connection Failures"
     path: sections/section-040/module-20/course-020-diagnosing-connection-failures.md
   - type: reading
-    title: "Repair The probe Service - Task"
+    title: "Repair A Service Selector And Target Port — Task"
     path: sections/section-040/module-20/labs/lab-01/question.md
   - type: lab
-    title: "Repair The probe Service"
+    title: "Repair A Service Selector And Target Port"
     path: sections/section-040/module-20/labs/lab-01
     difficulty: intermediate
-    estimated_duration: 25m
+    estimated_duration: 15m
     topic: core-infrastructure-and-cni
     task_kind: troubleshooting
     learning_goals:
-    - "Find why a Service has no endpoints"
-    - "Compare the selector and target port of a Service with the pods"
-    - "Confirm the repair from a pod in the same namespace and in another namespace"
+    - "Find why a Service has no endpoints and repair its selector"
+    - "Repair the targetPort of a Service"
+    - "Confirm pod-to-pod traffic across nodes, by Service and by pod address"
+    - "Confirm the repair from a pod in another namespace"
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -464,22 +630,25 @@ modules:
     - name: "Kubernetes: Service"
       url: https://kubernetes.io/docs/concepts/services-networking/service/
   - type: reading
+    title: "Repair A Service Selector And Target Port — Solution"
+    path: sections/section-040/module-20/labs/lab-01/solution.md
+  - type: reading
     title: "Summary"
     path: sections/section-040/module-20/course-100-summary.md
   - type: reading
-    title: "Connectivity Capstone - Task"
+    title: "Repair Pod Connectivity End To End — Task"
     path: sections/section-040/capstone/labs/lab-01/question.md
   - type: lab
-    title: "Connectivity Capstone"
+    title: "Repair Pod Connectivity End To End"
     path: sections/section-040/capstone/labs/lab-01
     difficulty: advanced
-    estimated_duration: 45m
+    estimated_duration: 20m
     topic: core-infrastructure-and-cni
     task_kind: troubleshooting
     learning_goals:
     - "Find several independent faults with one ordered set of checks"
-    - "Repair CoreDNS, a Service selector and a pod DNS policy"
-    - "Confirm the repair from pods in two namespaces"
+    - "Repair a Service selector and two pod DNS settings"
+    - "Confirm the repair from pods on another node and in another namespace"
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -495,13 +664,17 @@ modules:
       url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
     - name: "Kubernetes: DNS for Services and Pods"
       url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+  - type: reading
+    title: "Repair Pod Connectivity End To End — Solution"
+    path: sections/section-040/capstone/labs/lab-01/solution.md
   - type: quiz
     title: "Knowledge Check: Troubleshooting Pod Connectivity (DNS, pod-to-pod)"
     path: sections/section-040/quiz.yaml
+    question_count: 15
     pass_score: 70
 - id: module-050
   title: "Configuring Multi-interface Pods"
-  description: "Explains how Multus gives a pod more than one network interface, how a NetworkAttachmentDefinition describes the extra network, and how to repair a pod whose attachment fails."
+  description: "Explains how Multus gives a pod more than one network interface, how a NetworkAttachmentDefinition and the choice of plugin and IPAM describe the extra network, and how to repair a pod whose attachment fails."
   status: alpha
   content:
   - type: reading
@@ -517,19 +690,19 @@ modules:
     title: "Network Attachment Definitions And Annotations"
     path: sections/section-050/module-10/course-020-network-attachment-definitions-and-annotations.md
   - type: reading
-    title: "Attach A Second Interface To A Pod - Task"
+    title: "Attach A Second Interface To A Pod — Task"
     path: sections/section-050/module-10/labs/lab-01/question.md
   - type: lab
     title: "Attach A Second Interface To A Pod"
     path: sections/section-050/module-10/labs/lab-01
     difficulty: intermediate
-    estimated_duration: 25m
+    estimated_duration: 12m
     topic: core-infrastructure-and-cni
     task_kind: build
     learning_goals:
-    - "Write a NetworkAttachmentDefinition for a bridge network"
-    - "Attach a pod to the network with the networks annotation"
-    - "Read the second interface inside the pod"
+    - "Write a NetworkAttachmentDefinition for a bridge network with a host-local range"
+    - "Attach a pod to the network with a chosen interface name"
+    - "Prove the second address inside the pod and in the network-status annotation"
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -545,6 +718,45 @@ modules:
     - name: "CNI bridge plugin"
       url: https://www.cni.dev/plugins/current/main/bridge/
   - type: reading
+    title: "Attach A Second Interface To A Pod — Solution"
+    path: sections/section-050/module-10/labs/lab-01/solution.md
+  - type: reading
+    title: "Secondary Plugins And Address Plans"
+    path: sections/section-050/module-10/course-030-secondary-plugins-and-address-plans.md
+  - type: reading
+    title: "Give Pods Static Addresses On A macvlan Network — Task"
+    path: sections/section-050/module-10/labs/lab-02/question.md
+  - type: lab
+    title: "Give Pods Static Addresses On A macvlan Network"
+    path: sections/section-050/module-10/labs/lab-02
+    difficulty: intermediate
+    estimated_duration: 15m
+    topic: core-infrastructure-and-cni
+    task_kind: build
+    learning_goals:
+    - "Write a configuration list with macvlan, static IPAM and the tuning plugin"
+    - "Give one pod a fixed address with the ips key of the networks annotation"
+    - "Give one pod a fixed MAC address with the mac key and the tuning plugin"
+    tags:
+    - ckne
+    - core-infrastructure-and-cni
+    - kubernetes
+    - multus
+    - network-attachment-definition
+    - secondary-interface
+    resources:
+    - name: "Multus how to use"
+      url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.1/docs/how-to-use.md
+    - name: "CNI macvlan plugin"
+      url: https://www.cni.dev/plugins/current/main/macvlan/
+    - name: "CNI static IPAM plugin"
+      url: https://www.cni.dev/plugins/current/ipam/static/
+    - name: "CNI tuning plugin"
+      url: https://www.cni.dev/plugins/current/meta/tuning/
+  - type: reading
+    title: "Give Pods Static Addresses On A macvlan Network — Solution"
+    path: sections/section-050/module-10/labs/lab-02/solution.md
+  - type: reading
     title: "Summary"
     path: sections/section-050/module-10/course-100-summary.md
   - type: reading
@@ -557,19 +769,20 @@ modules:
     title: "Repairing Attachments And Checking Results"
     path: sections/section-050/module-20/course-020-repairing-attachments-and-checking-results.md
   - type: reading
-    title: "Repair A Pod With A Failed Attachment - Task"
+    title: "Repair Pods With Failed Attachments — Task"
     path: sections/section-050/module-20/labs/lab-01/question.md
   - type: lab
-    title: "Repair A Pod With A Failed Attachment"
+    title: "Repair Pods With Failed Attachments"
     path: sections/section-050/module-20/labs/lab-01
     difficulty: intermediate
-    estimated_duration: 30m
+    estimated_duration: 15m
     topic: core-infrastructure-and-cni
     task_kind: troubleshooting
     learning_goals:
-    - "Read the events of a pod that cannot create its sandbox"
-    - "Find an attachment definition that is missing in the namespace of the pod"
-    - "Find a wrong plugin type in an attachment definition"
+    - "Read the events of pods that cannot create their sandbox"
+    - "Repair a definition that is missing in the namespace of the pod"
+    - "Repair a wrong plugin type and invalid JSON in attachment definitions"
+    - "Recreate the pods and prove that the default network still works"
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -583,22 +796,25 @@ modules:
     - name: "CNI bridge plugin"
       url: https://www.cni.dev/plugins/current/main/bridge/
   - type: reading
+    title: "Repair Pods With Failed Attachments — Solution"
+    path: sections/section-050/module-20/labs/lab-01/solution.md
+  - type: reading
     title: "Summary"
     path: sections/section-050/module-20/course-100-summary.md
   - type: reading
-    title: "Multi-interface Capstone - Task"
+    title: "Multi-interface Capstone — Task"
     path: sections/section-050/capstone/labs/lab-01/question.md
   - type: lab
     title: "Multi-interface Capstone"
     path: sections/section-050/capstone/labs/lab-01
     difficulty: advanced
-    estimated_duration: 45m
+    estimated_duration: 18m
     topic: core-infrastructure-and-cni
     task_kind: build
     learning_goals:
     - "Repair a pod whose networks annotation names a missing definition"
-    - "Create a bridge attachment definition in another namespace"
-    - "Attach a pod with a chosen interface name"
+    - "Create an ipvlan attachment definition on the node interface"
+    - "Attach a pod with a chosen interface name and prove its address"
     tags:
     - ckne
     - core-infrastructure-and-cni
@@ -611,11 +827,16 @@ modules:
       url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.1/docs/how-to-use.md
     - name: "CNI bridge plugin"
       url: https://www.cni.dev/plugins/current/main/bridge/
+  - type: reading
+    title: "Multi-interface Capstone — Solution"
+    path: sections/section-050/capstone/labs/lab-01/solution.md
   - type: quiz
     title: "Knowledge Check: Configuring Multi-interface Pods"
     path: sections/section-050/quiz.yaml
+    question_count: 14
     pass_score: 70
   - type: quiz
     title: "Final Knowledge Check: Core Infrastructure and CNI"
     path: sections/final-domain-quiz.yaml
+    question_count: 15
     pass_score: 70

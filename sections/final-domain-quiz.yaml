@@ -260,25 +260,25 @@ questions:
 - id: ats083-final-q11
   type: single_choice
   difficulty: intermediate
-  learning_objective: Name the object that holds the Corefile
+  learning_objective: Choose the DNS policy of a hostNetwork pod
   source_readings:
-  - sections/section-040/module-10/course-020-diagnosing-dns-failures.md
-  prompt: Which object holds the CoreDNS configuration?
+  - sections/section-040/module-10/course-010-how-pods-resolve-names.md
+  prompt: A pod sets hostNetwork to true and cannot resolve Service names. Which dnsPolicy makes it use the cluster DNS?
   options:
   - id: a
-    text: The DaemonSet kube-dns
-    explanation: Not correct. The Corefile is the key Corefile in the ConfigMap.
+    text: Default
+    explanation: Not correct. Default copies the resolver of the node, which does not know Service names.
   - id: b
-    text: The Node object
-    explanation: Not correct. The Corefile is the key Corefile in the ConfigMap.
+    text: ClusterFirst
+    explanation: Not correct. With hostNetwork, ClusterFirst falls back to the resolver of the node.
   - id: c
-    text: The ConfigMap coredns in kube-system
-    explanation: Correct. The Corefile is the key Corefile in the ConfigMap.
+    text: ClusterFirstWithHostNet
+    explanation: Correct. This policy gives a hostNetwork pod the kube-dns address as nameserver.
   - id: d
-    text: The Secret coredns in default
-    explanation: Not correct. The Corefile is the key Corefile in the ConfigMap.
+    text: None, with no dnsConfig
+    explanation: Not correct. None needs at least one nameserver in dnsConfig.
   correct_option: c
-  explanation: The Corefile is the key Corefile in the ConfigMap.
+  explanation: A hostNetwork pod needs ClusterFirstWithHostNet to use the cluster DNS.
 - id: ats083-final-q12
   type: single_choice
   difficulty: intermediate
