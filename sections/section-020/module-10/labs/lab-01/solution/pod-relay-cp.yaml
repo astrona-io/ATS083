@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: relay-cp
+  namespace: starfleet-083-020-01-01
+  labels:
+    app: relay
+spec:
+  nodeSelector:
+    node-role.kubernetes.io/control-plane: ""
+  tolerations:
+  - key: node-role.kubernetes.io/control-plane
+    operator: Exists
+    effect: NoSchedule
+  containers:
+  - name: podinfo
+    image: ghcr.io/stefanprodan/podinfo:6.15.0
+    ports:
+    - containerPort: 9898

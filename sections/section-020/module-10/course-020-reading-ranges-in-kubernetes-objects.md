@@ -1,8 +1,3 @@
----
-draft: true
-exam_objectives:
-- Managing IPAM and Pod CIDR Allocation
----
 # Reading Ranges In Kubernetes Objects
 
 When a pod cannot reach another pod, one of the first questions is: which node runs each pod, and does each pod address belong to the range of its node? The answer needs three objects: the Node, the Pod and the configuration of the network plugin. This part shows where each fact is stored, how to read it with `kubectl`, and how flannel uses the range that the controller wrote.
@@ -25,8 +20,6 @@ The first command shows the internal address in its own column. The second shows
 The Pod object records the node in `spec.nodeName` after the scheduler has chosen one. The pod address is in `status.podIP`. When a pod has addresses of several families, `status.podIPs` lists all of them and `status.podIP` repeats the first. The CNI plugin returns the address to the container runtime, and the kubelet writes it into the status of the pod.
 
 The `-o wide` output of `kubectl get pods` shows the address and the node. Run it across all namespaces:
-
-<!-- astrona:playground:renew -->
 
 ```sh
 kubectl get pods -A -o wide
@@ -55,18 +48,9 @@ flannel then writes the file `/run/flannel/subnet.env` on the node. The file hol
 
 The CNI plugin of flannel reads this file when a pod starts, and it builds the address allocation from the subnet.
 
-```mermaid
-flowchart TB
-    A["Node object spec.podCIDR"]
-    B["flanneld"]
-    C["/run/flannel/subnet.env"]
-    D["flannel CNI plugin"]
-    A -->|"read by --kube-subnet-mgr"| B
-    B -->|"writes"| C
-    C -->|"read at pod start"| D
-```
+![Diagram: flanneld reads spec.podCIDR, writes subnet.env, and the flannel CNI plugin reads the file](images/flannel-range-flow.svg)
 
-The diagram shows a one-way flow: the controller writes the range, flanneld copies it into a file and the CNI plugin reads the file. Nothing in this chain lets the plugin choose its own range.
+The drawing shows a one-way flow: the controller writes the range, flanneld copies it into a file and the CNI plugin reads the file. Nothing in this chain lets the plugin choose its own range.
 
 You can read the file from a debug pod that mounts the node file system under `/host`. Replace `<node>` with a node name from `kubectl get nodes`:
 
@@ -86,9 +70,13 @@ kubectl -n kube-flannel get configmap kube-flannel-cfg -o jsonpath='{.data.net-c
 
 The output is a short JSON document with `Network` and a `Backend` block. If `Network` and `--cluster-cidr` differ, pods get addresses from node ranges that flannel does not route, and traffic between nodes fails.
 
-You now know where to find the three facts that every address problem starts with: the range of a node, the node of a pod and the network that flannel routes. The open question is how a single address is chosen inside a node range, and that choice is made by the IPAM plugin of the node, not by Kubernetes.
+You now know where to find the three facts that every address problem starts with: the range of a node, the node of a pod and the network that flannel routes. The open question is what changes when a cluster has an IPv6 range next to the IPv4 range, which the next part covers.
 
 ## Common pitfalls
 
 > [!WARNING]
-> Do not compare a pod address with the internal address of a node: they belong to different networks. A `hostNetwork` pod always shows the node address, so it is not a fault when such a pod is outside the range. When the first three numbers of a pod address do not match the range, check that the `--cluster-cidr` flag and the flannel `Network` field name the same block.
+> Do not compare a pod address with the internal address of a node: they belong to different networks.
+>
+> A `hostNetwork` pod always shows the node address, so it is not a fault when such a pod is outside the range.
+>
+> When the first three numbers of a pod address do not match the range, check that the `--cluster-cidr` flag and the flannel `Network` field name the same block.

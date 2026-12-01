@@ -1,8 +1,3 @@
----
-draft: true
-exam_objectives:
-- Managing IPAM and Pod CIDR Allocation
----
 # The host-local IPAM Plugin
 
 When the container runtime starts a pod, the main CNI plugin must give the pod an address. Most plugins do not write their own address bookkeeping. They call a second plugin, an IPAM plugin, and ask it for an address. This part explains the role of the IPAM plugin, the configuration of `host-local`, the files it writes on the node and the way flannel uses it.
@@ -35,27 +30,17 @@ The field `ranges` is a list of lists. Each inner list is a set of ranges from o
 - `rangeStart` and `rangeEnd` limit the addresses that may be used inside the subnet.
 - `gateway` is the gateway address. If it is not set, the plugin uses the `.1` address of the subnet.
 
-If `rangeStart` is not set, the plugin starts at the `.2` address of the subnet, so `10.244.1.2` is the first pod address in this example, and `rangeEnd` defaults to the `.254` address. The network address `10.244.1.0` and the broadcast address `10.244.1.255` are never used. The older field `subnet` at the top of the `ipam` object is a short form of one range.
+If `rangeStart` is not set, the plugin starts at the `.2` address of the subnet, so `10.244.1.2` is the first pod address in this example, and `rangeEnd` defaults to the `.254` address. The network address `10.244.1.0` and the broadcast address `10.244.1.255` are never used. Older versions of `host-local` had no `ranges` list and put the range fields directly in the `ipam` object. That form still works but is deprecated.
 
 ## The files of host-local
 
 `host-local` keeps one directory for each network name, under `/var/lib/cni/networks` by default. The field `dataDir` can change the base directory. The network name comes from the `name` field of the CNI configuration. In the flannel configuration that name is `cbr0`, so the files are in `/var/lib/cni/networks/cbr0`.
 
-For every allocated address the plugin creates a file that is named after the address, for example `10.244.1.5`. The file content is the identifier of the container that owns the address. A second file, `last_reserved_ip.0`, holds the last address that the plugin handed out. The plugin searches for the next free address starting after that value, so addresses are not reused immediately after a pod stops. A lock file in the same directory keeps two parallel calls from taking the same address.
+For every allocated address the plugin creates a file that is named after the address, for example `10.244.1.5`. The file holds two lines: the ID of the container that owns the address (the pod sandbox ID) and the interface name inside the pod, usually `eth0`. A second file, `last_reserved_ip.0`, holds the last address that the plugin handed out from the first range set. The plugin searches for the next free address starting after that value and wraps around at the end of the range. The CNI project calls this strategy loosely round-robin. It means that an address is not reused right after a pod stops. A lock file in the same directory keeps two parallel calls from taking the same address.
 
-```mermaid
-sequenceDiagram
-    participant R as runtime
-    participant F as flannel plugin
-    participant H as host-local
-    R->>F: "ADD"
-    F->>H: "ADD with ipam config"
-    H->>H: "write file named by address"
-    H-->>F: "address and gateway"
-    F-->>R: "result"
-```
+![Diagram: the runtime calls flannel, flannel delegates to bridge and host-local, and host-local writes one file per address](images/host-local-files.svg)
 
-The diagram shows that the runtime talks only to the main plugin. The main plugin calls `host-local`, the IPAM plugin writes a file, and the address goes back up the chain.
+The drawing shows that the runtime talks only to the main plugin. The main plugin calls `host-local`, the IPAM plugin writes a file, and the address goes back up the chain.
 
 ## How flannel calls host-local
 
@@ -63,9 +48,7 @@ The flannel CNI plugin is a thin plugin that delegates the work. It reads `/run/
 
 The bridge plugin creates a Linux bridge named `cni0` on the node, gives the bridge the first address of the node range as gateway, and connects every pod to the bridge with a virtual Ethernet pair.
 
-## See it on the playground
-
-<!-- astrona:playground:renew -->
+## Find the allocation files on the playground
 
 Read the CNI configuration that flannel installs. The ConfigMap holds the same text that the init container copies to `/etc/cni/net.d/10-flannel.conflist`:
 
@@ -92,4 +75,8 @@ You now know that `host-local` allocates addresses from a node range and keeps i
 ## Common pitfalls
 
 > [!WARNING]
-> Do not delete files in `/var/lib/cni/networks` while pods still run. The plugin would then hand the same address to a second pod, and two pods would answer for one address. Files of pods that no longer exist, called stale files, are only removed when the runtime calls `DEL`. A crashed node can leave them behind.
+> Do not delete the file of a pod that still runs. The plugin would then hand the same address to a second pod, and two pods would answer for one address.
+>
+> Files of pods that no longer exist, called stale files, are only removed when the runtime calls `DEL`. A crashed node or a killed runtime can leave them behind. Compare the container ID in each file with the running pod sandboxes before you delete anything.
+>
+> The file name is the address and the content is the owner. Do not look for the address inside the file.

@@ -1,8 +1,3 @@
----
-draft: true
-exam_objectives:
-- Managing IPAM and Pod CIDR Allocation
----
 # The Cluster CIDR And Node Ranges
 
 A cluster with many nodes needs a way to give out pod addresses without two nodes choosing the same address. Asking a central server for every pod would be slow and would break when that server is down. Kubernetes avoids this by cutting one large address range into small ranges, one for each node. This part explains how the cut is made, which component makes it and which flags control it.
@@ -23,30 +18,19 @@ The kubeadm tool, which creates most clusters, writes this value as `networking.
 
 The kube-controller-manager is a control plane program that runs many controllers in one process. One of them is the node IPAM controller. When a new Node object appears and has no pod range, the controller takes the next free block of the cluster CIDR and writes it into the Node object. The field is `spec.podCIDR`. For a cluster with two address families the plural field `spec.podCIDRs` holds one block for each family.
 
-```mermaid
-flowchart TB
-    A["Cluster CIDR 10.244.0.0/16"]
-    B["Node IPAM controller"]
-    C["Node: control-plane"]
-    D["Node: worker"]
-    A --> B
-    B -->|"podCIDR: next free /24"| C
-    B -->|"podCIDR: next free /24"| D
-```
+![Diagram: the node IPAM controller cuts the cluster CIDR into one /24 range for each node](images/node-ranges.svg)
 
-The diagram shows that the controller is the only component that cuts the cluster CIDR. A node does not choose its own range, and neither does the network plugin. The plugin only reads the result.
+The drawing shows that the controller is the only component that cuts the cluster CIDR. A node does not choose its own range, and neither does the network plugin. The plugin only reads the result.
 
 Three flags of the kube-controller-manager control this work:
 
 - `--allocate-node-cidrs` turns the allocation on. Without it the controller does not write `spec.podCIDR`.
 - `--cluster-cidr` is the block to cut from.
-- `--node-cidr-mask-size` is the prefix length of each node block. For IPv4 the default is 24.
+- `--node-cidr-mask-size` is the prefix length of each node block. For IPv4 the default is 24. A dual-stack cluster uses `--node-cidr-mask-size-ipv4` and `--node-cidr-mask-size-ipv6` instead, which the dual-stack part covers.
 
 With a cluster CIDR of `/16` and a node mask of `/24`, the controller can create 256 node ranges. A `/24` node block has 254 usable addresses, which is more than the kubelet default limit of 110 pods on a node. The spare addresses let the plugin reuse addresses slowly after pods stop.
 
-## See it on the playground
-
-<!-- astrona:playground:renew -->
+## Read the ranges on the playground
 
 List the nodes with the range that each one received. The `custom-columns` output format prints chosen fields of each object:
 
@@ -68,7 +52,7 @@ The line shows the same `10.244.0.0/16` block. Finally, look at the arguments of
 kubectl -n kube-system get pods -l component=kube-controller-manager -o jsonpath='{.items[0].spec.containers[0].command}'
 ```
 
-The command list contains `--allocate-node-cidrs=true` and `--cluster-cidr=10.244.0.0/16`. It shows that the controller manager, and not flannel, cuts the ranges.
+The command list contains `--allocate-node-cidrs=true` and `--cluster-cidr=10.244.0.0/16`. If the list has no `--node-cidr-mask-size` flag, the default `/24` applies. It shows that the controller manager, and not flannel, cuts the ranges.
 
 ## A range belongs to a node
 
@@ -95,4 +79,8 @@ This part showed that the cluster CIDR is cut into node ranges by the node IPAM 
 ## Common pitfalls
 
 > [!WARNING]
-> If `spec.podCIDR` is empty on a node, the controller manager was started without `--allocate-node-cidrs`, or the cluster uses a plugin that keeps its own ranges. Do not set the field by hand on a running node, because the field cannot be changed after it is set. A node mask that is too large, for example `/28`, leaves only 14 addresses for pods on that node.
+> If `spec.podCIDR` is empty on a node, the controller manager was started without `--allocate-node-cidrs`, or the cluster uses a plugin that keeps its own ranges.
+>
+> Do not set the field by hand on a running node: it cannot be changed after it is set.
+>
+> A long node mask, for example `/28`, leaves only 14 host addresses on that node, far below the kubelet limit of 110 pods.

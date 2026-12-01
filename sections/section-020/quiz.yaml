@@ -171,3 +171,142 @@ questions:
         explanation: "A restart does not change the range."
     correct_option: a
     explanation: "Replace the nodes to change a range."
+
+  - id: ats083-020-q08
+    type: single_choice
+    difficulty: intermediate
+    learning_objective: "Predict the cluster IPs of a PreferDualStack Service on a single-stack cluster"
+    source_readings:
+      - sections/section-020/module-10/course-030-ipv4-ipv6-dual-stack.md
+    prompt: "On a cluster with only an IPv4 Service range, you create a Service with ipFamilyPolicy: PreferDualStack. What happens?"
+    options:
+      - id: a
+        text: "The Service is created with one IPv4 cluster IP, and ipFamilies lists only IPv4."
+        explanation: "Correct. PreferDualStack falls back to one family when the cluster has only one."
+      - id: b
+        text: "The API server rejects the Service."
+        explanation: "That is the behaviour of RequireDualStack, not PreferDualStack."
+      - id: c
+        text: "The Service gets an IPv4 address and an empty IPv6 entry in clusterIPs."
+        explanation: "clusterIPs holds only addresses that were allocated."
+      - id: d
+        text: "The API server changes the policy to SingleStack."
+        explanation: "The policy stays PreferDualStack, so the Service can get a second address later."
+    correct_option: a
+    explanation: "PreferDualStack gives two families on a dual-stack cluster and one family otherwise."
+
+  - id: ats083-020-q09
+    type: single_choice
+    difficulty: intermediate
+    learning_objective: "Name the controller-manager flags of a dual-stack cluster"
+    source_readings:
+      - sections/section-020/module-10/course-030-ipv4-ipv6-dual-stack.md
+    prompt: "Which kube-controller-manager settings give every node one IPv4 and one IPv6 pod range?"
+    options:
+      - id: a
+        text: "--cluster-cidr with an IPv4 and an IPv6 block, separated by a comma, sized with --node-cidr-mask-size-ipv4 and --node-cidr-mask-size-ipv6."
+        explanation: "Correct. The node IPAM controller then writes two blocks into spec.podCIDRs."
+      - id: b
+        text: "Two --cluster-cidr flags, one per family, and --node-cidr-mask-size=24,64."
+        explanation: "The flag takes one comma-separated value, and the mask sizes have one flag per family."
+      - id: c
+        text: "--service-cluster-ip-range with two blocks."
+        explanation: "That flag sets the Service ranges, not the pod ranges."
+      - id: d
+        text: "--node-ip with two addresses."
+        explanation: "--node-ip is a kubelet flag for the node addresses."
+    correct_option: a
+    explanation: "A dual-stack pod network needs two --cluster-cidr blocks and per-family node mask sizes."
+
+  - id: ats083-020-q10
+    type: single_choice
+    difficulty: advanced
+    learning_objective: "Know which ipFamilies changes an existing Service accepts"
+    source_readings:
+      - sections/section-020/module-10/course-030-ipv4-ipv6-dual-stack.md
+    prompt: "A dual-stack Service has ipFamilies [IPv4, IPv6]. Which change does the API server reject?"
+    options:
+      - id: a
+        text: "Changing ipFamilies to [IPv6, IPv4]."
+        explanation: "Correct. The primary family of an existing Service cannot change."
+      - id: b
+        text: "Changing ipFamilyPolicy to SingleStack."
+        explanation: "Allowed. The API server keeps the first entry of clusterIPs."
+      - id: c
+        text: "Removing IPv6 from ipFamilies together with the switch to SingleStack."
+        explanation: "Allowed. The secondary family may be removed."
+      - id: d
+        text: "Adding a port to the Service."
+        explanation: "Ports can change at any time."
+    correct_option: a
+    explanation: "ipFamilies is conditionally mutable: the secondary family can change, the primary cannot."
+
+  - id: ats083-020-q11
+    type: single_choice
+    difficulty: advanced
+    learning_objective: "Identify a stale host-local allocation file"
+    source_readings:
+      - sections/section-020/module-20/course-010-the-host-local-ipam-plugin.md
+      - sections/section-020/module-20/course-020-capacity-exhaustion-and-overlap.md
+    prompt: "/var/lib/cni/networks/cbr0 on a node has a file named 10.244.1.77, but no pod on the node has that address. What is the file?"
+    options:
+      - id: a
+        text: "A stale allocation whose DEL never ran. It holds the address until the file is removed."
+        explanation: "Correct. host-local deletes a file only on DEL for the container ID in the file."
+      - id: b
+        text: "The gateway address of the node bridge."
+        explanation: "The gateway is the .1 address and has no allocation file."
+      - id: c
+        text: "A reservation that host-local frees on its own after 24 hours."
+        explanation: "host-local has no timeout for allocations."
+      - id: d
+        text: "The value of last_reserved_ip.0."
+        explanation: "That value is stored inside the file last_reserved_ip.0, not as a separate file."
+    correct_option: a
+    explanation: "Stale files keep addresses taken until someone removes them."
+
+  - id: ats083-020-q12
+    type: single_choice
+    difficulty: intermediate
+    learning_objective: "Calculate the static band of a Service range"
+    source_readings:
+      - sections/section-020/module-20/course-030-service-clusterip-allocation.md
+    prompt: "The Service range is 10.96.0.0/24. Which addresses form the static band that dynamic allocation uses last?"
+    options:
+      - id: a
+        text: "10.96.0.1 to 10.96.0.16"
+        explanation: "Correct. 256 / 16 is 16, and the band is never smaller than 16 addresses."
+      - id: b
+        text: "10.96.0.1 to 10.96.1.0"
+        explanation: "That is the band of a /20 or larger range."
+      - id: c
+        text: "10.96.0.240 to 10.96.0.254"
+        explanation: "The static band is at the start of the range."
+      - id: d
+        text: "Only 10.96.0.10"
+        explanation: "10.96.0.10 is a convention for DNS, not a band."
+    correct_option: a
+    explanation: "Band size is min(max(16, range size / 16), 256)."
+
+  - id: ats083-020-q13
+    type: single_choice
+    difficulty: intermediate
+    learning_objective: "Find the Service that holds a cluster IP"
+    source_readings:
+      - sections/section-020/module-20/course-030-service-clusterip-allocation.md
+    prompt: "Creating a Service with clusterIP 10.96.0.20 fails because the address is already allocated. Which command shows the Service that holds it?"
+    options:
+      - id: a
+        text: "kubectl get ipaddress 10.96.0.20"
+        explanation: "Correct. The PARENTREF column names the resource, namespace and name of the holder."
+      - id: b
+        text: "kubectl get servicecidr kubernetes"
+        explanation: "That shows the range, not who holds one address."
+      - id: c
+        text: "kubectl get endpointslices -A"
+        explanation: "EndpointSlices list pod endpoints, not cluster IPs."
+      - id: d
+        text: "kubectl get nodes -o wide"
+        explanation: "Nodes do not hold Service addresses."
+    correct_option: a
+    explanation: "An IPAddress object exists for every allocated cluster IP and points at its parent."

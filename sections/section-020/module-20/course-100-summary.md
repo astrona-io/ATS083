@@ -1,24 +1,17 @@
----
-draft: true
-exam_objectives:
-- Managing IPAM and Pod CIDR Allocation
----
 # Summary
 
-The CNI plugin hands out single pod addresses from the range of its node. With flannel, the main plugin is `bridge` and the IPAM plugin is `host-local`. The range comes from `subnet.env`, which flannel writes from `spec.podCIDR` of the node. The plugin keeps one file per allocated address in `/var/lib/cni/networks/cbr0` and takes the lowest free address, so state lives on the node and no other node is asked.
+The CNI plugin hands out single pod addresses from the range of its node. With flannel, the main plugin is `bridge` and the IPAM plugin is `host-local`. The range comes from `subnet.env`, which flannel writes from `spec.podCIDR` of the node. `host-local` keeps one file per allocated address in `/var/lib/cni/networks/cbr0`. The file name is the address, and the file holds the container ID and the interface name. The plugin picks addresses loosely round-robin, starting after the address in `last_reserved_ip.0`, so state lives on the node and no other node is asked.
 
-## What you learned
+A `/24` node range has 254 usable addresses. One goes to the gateway, so 253 remain for pods, which is above the kubelet default of 110 pods per node. A smaller node mask can run out of addresses before the kubelet limit applies. When a range is full, the pod stays in `ContainerCreating`, and the event `FailedCreatePodSandBox` shows `no IP addresses available in range set`. Only that node is affected. Stale files, left behind when `DEL` never ran, hold addresses as well. Delete only the files whose address no pod on the node holds.
 
-A `/24` node range has 254 usable addresses. One goes to the gateway, so 253 remain for pods, which is above the kubelet default of 110 pods per node. A smaller node mask can run out of addresses before the kubelet limit applies.
+The pod network, the node network and the Service network must not overlap. The Service network is set with `--service-cluster-ip-range` on the API server, which allocates cluster IPs itself. Dynamic allocation uses the upper band of the range first, and you choose static addresses from the lower band, whose size is `min(max(16, range size / 16), 256)`. The ServiceCIDR `kubernetes` shows the range, and an IPAddress object names the Service that holds each address.
 
-When a range is full, the pod stays in `ContainerCreating` and the event `FailedCreatePodSandBox` shows that no addresses are available in the range set. Only that node is affected. Finished pods that are not removed can still hold addresses.
+Key facts to remember:
 
-The pod network, the node network and the Service network must not overlap with each other or with networks that pods must reach. The field `spec.podCIDR` of a node cannot be changed in place, so a new range needs new nodes.
-
-- `host-local` allocates from the node range and records each address in a file.
-- Capacity is the prefix size minus network, broadcast and gateway addresses.
+- `host-local` records each address in a file named after the address.
+- Capacity is the block size minus network, broadcast and gateway addresses.
 - Exhaustion shows as `FailedCreatePodSandBox` on one node only.
-- Overlapping ranges cause wrong routing that looks random.
-- Replace nodes to change a range; do not edit files on the node.
+- `spec.podCIDR` and `spec.clusterIP` cannot be changed in place.
+- Pick static cluster IPs from the static band, and check them with `kubectl get ipaddress`.
 
 <!-- astrona:playground:destroy -->

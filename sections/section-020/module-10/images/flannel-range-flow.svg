@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 360" width="840" height="360" role="img" aria-labelledby="title desc">
+  <title id="title">How flannel learns the range of its node</title>
+  <desc id="desc">flanneld started with --kube-subnet-mgr reads spec.podCIDR from its Node object and writes /run/flannel/subnet.env. The flannel CNI plugin reads that file when a pod starts.</desc>
+  <style>
+    .box { fill: #f4f5f7; stroke: #5b6472; }
+    .ask { fill: #fff7e0; stroke: #b7791f; }
+    .ok { fill: #e3f5e8; stroke: #2f855a; }
+    .drop { fill: #fde8e8; stroke: #c53030; }
+    .box, .ask, .ok, .drop { stroke-width: 1.5; }
+    .frame { fill: none; stroke: #9aa5b4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2933; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .label { font-size: 13px; font-weight: 600; fill: #7b8494; }
+    .strong { font-weight: 600; }
+    .good { fill: #2f855a; }
+    .bad { fill: #c53030; }
+    .line { fill: none; stroke: #7b8494; stroke-width: 1.5; }
+    .badline { fill: none; stroke: #c53030; stroke-width: 1.5; stroke-dasharray: 6 5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#7b8494" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="arrowbad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#c53030" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="ok" x="20" y="150" width="170" height="70" rx="8"/>
+  <text x="105.0" y="181" text-anchor="middle" class="strong">Node object</text>
+  <text x="105.0" y="199" text-anchor="middle" class="code">spec.podCIDR</text>
+  <rect class="box" x="230" y="150" width="170" height="70" rx="8"/>
+  <text x="315.0" y="181" text-anchor="middle" class="strong">flanneld</text>
+  <text x="315.0" y="199" text-anchor="middle" class="code">--kube-subnet-mgr</text>
+  <rect class="ask" x="440" y="150" width="180" height="70" rx="8"/>
+  <text x="530.0" y="181" text-anchor="middle" class="code">/run/flannel/</text>
+  <text x="530.0" y="199" text-anchor="middle" class="code">subnet.env</text>
+  <rect class="box" x="660" y="150" width="160" height="70" rx="8"/>
+  <text x="740.0" y="181" text-anchor="middle" class="strong">flannel</text>
+  <text x="740.0" y="199" text-anchor="middle" class="strong">CNI plugin</text>
+  <path class="line" d="M190 185 H228" marker-end="url(#arrow)"/>
+  <path class="line" d="M400 185 H438" marker-end="url(#arrow)"/>
+  <path class="line" d="M620 185 H658" marker-end="url(#arrow)"/>
+  <text x="209" y="135" text-anchor="middle" class="label">reads</text>
+  <text x="419" y="135" text-anchor="middle" class="label">writes</text>
+  <text x="639" y="135" text-anchor="middle" class="label">reads at pod start</text>
+  <text x="420" y="270" text-anchor="middle" class="code">FLANNEL_NETWORK=10.244.0.0/16   FLANNEL_SUBNET=10.244.1.1/24</text>
+  <text x="420" y="310" text-anchor="middle" class="">The plugin never chooses its own range: it copies what the controller wrote.</text>
+</svg>

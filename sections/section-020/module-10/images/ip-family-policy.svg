@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 400" width="840" height="400" role="img" aria-labelledby="title desc">
+  <title id="title">How ipFamilyPolicy decides the cluster IPs of a Service</title>
+  <desc id="desc">SingleStack gives one address on any cluster. PreferDualStack gives one address on a single-stack cluster and two on a dual-stack cluster. RequireDualStack gives two addresses on a dual-stack cluster and is rejected on a single-stack cluster.</desc>
+  <style>
+    .box { fill: #f4f5f7; stroke: #5b6472; }
+    .ask { fill: #fff7e0; stroke: #b7791f; }
+    .ok { fill: #e3f5e8; stroke: #2f855a; }
+    .drop { fill: #fde8e8; stroke: #c53030; }
+    .box, .ask, .ok, .drop { stroke-width: 1.5; }
+    .frame { fill: none; stroke: #9aa5b4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2933; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .label { font-size: 13px; font-weight: 600; fill: #7b8494; }
+    .strong { font-weight: 600; }
+    .good { fill: #2f855a; }
+    .bad { fill: #c53030; }
+    .line { fill: none; stroke: #7b8494; stroke-width: 1.5; }
+    .badline { fill: none; stroke: #c53030; stroke-width: 1.5; stroke-dasharray: 6 5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#7b8494" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="arrowbad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#c53030" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <text x="330" y="40" text-anchor="middle" class="label">single-stack cluster</text>
+  <text x="620" y="40" text-anchor="middle" class="label">dual-stack cluster</text>
+  <rect class="ask" x="20" y="60" width="190" height="70" rx="8"/>
+  <text x="115.0" y="91" text-anchor="middle" class="label">ipFamilyPolicy</text>
+  <text x="115.0" y="109" text-anchor="middle" class="code">SingleStack</text>
+  <rect class="ok" x="240" y="60" width="180" height="70" rx="8"/>
+  <text x="330.0" y="100" text-anchor="middle">one IPv4 address</text>
+  <rect class="ok" x="530" y="60" width="180" height="70" rx="8"/>
+  <text x="620.0" y="91" text-anchor="middle">one address</text>
+  <text x="620.0" y="109" text-anchor="middle">first family</text>
+  <path class="line" d="M210 95 H238" marker-end="url(#arrow)"/>
+  <path class="line" d="M420 95 H528" marker-end="url(#arrow)" stroke-dasharray="4 4"/>
+  <rect class="ask" x="20" y="160" width="190" height="70" rx="8"/>
+  <text x="115.0" y="191" text-anchor="middle" class="label">ipFamilyPolicy</text>
+  <text x="115.0" y="209" text-anchor="middle" class="code">PreferDualStack</text>
+  <rect class="ok" x="240" y="160" width="180" height="70" rx="8"/>
+  <text x="330.0" y="191" text-anchor="middle">one IPv4 address</text>
+  <text x="330.0" y="209" text-anchor="middle">(falls back)</text>
+  <rect class="ok" x="530" y="160" width="180" height="70" rx="8"/>
+  <text x="620.0" y="191" text-anchor="middle">IPv4 + IPv6</text>
+  <text x="620.0" y="209" text-anchor="middle">addresses</text>
+  <path class="line" d="M210 195 H238" marker-end="url(#arrow)"/>
+  <path class="line" d="M420 195 H528" marker-end="url(#arrow)" stroke-dasharray="4 4"/>
+  <rect class="ask" x="20" y="260" width="190" height="70" rx="8"/>
+  <text x="115.0" y="291" text-anchor="middle" class="label">ipFamilyPolicy</text>
+  <text x="115.0" y="309" text-anchor="middle" class="code">RequireDualStack</text>
+  <rect class="drop" x="240" y="260" width="180" height="70" rx="8"/>
+  <text x="330.0" y="291" text-anchor="middle">rejected</text>
+  <text x="330.0" y="309" text-anchor="middle">not created</text>
+  <rect class="ok" x="530" y="260" width="180" height="70" rx="8"/>
+  <text x="620.0" y="291" text-anchor="middle">IPv4 + IPv6</text>
+  <text x="620.0" y="309" text-anchor="middle">addresses</text>
+  <path class="badline" d="M210 295 H238" marker-end="url(#arrowbad)"/>
+  <path class="line" d="M420 295 H528" marker-end="url(#arrow)" stroke-dasharray="4 4"/>
+  <text x="420" y="375" text-anchor="middle" class="">spec.clusterIPs holds one address per family; spec.clusterIP is the first.</text>
+</svg>

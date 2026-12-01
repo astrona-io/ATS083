@@ -1,56 +1,115 @@
----
-draft: true
-exam_objectives:
-- Managing IPAM and Pod CIDR Allocation
----
-# Record The Pod Ranges Of The Nodes: Solution
+# Pin Pods To Node Pod Ranges — Solution
 
-Connect to the cluster first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
+You solve this lab with two pods and one ConfigMap. Keep `astrona submit --watch` running in a second terminal: it grades the lab again and again while you work and records nothing. Each check below turns green as you finish its task.
 
-```sh
-export KUBECONFIG="$(astrona kubeconfig ats-083-lab-020-01-01)"
-```
+## Step 1: read the node ranges
 
-## Step 1: Read the cluster network
-
-The flannel configuration is a JSON document in a ConfigMap. The jsonpath expression escapes the dot in the key name `net-conf.json`.
+The node IPAM controller wrote one range into each Node object. Print the names, the roles and the ranges:
 
 ```sh
-kubectl -n kube-flannel get configmap kube-flannel-cfg -o 'jsonpath={.data.net-conf\.json}'
+kubectl get nodes -o custom-columns=NAME:.metadata.name,POD_CIDR:.spec.podCIDR
+kubectl get nodes -l node-role.kubernetes.io/control-plane
 ```
 
-Find the value of `Network` in the output. It is the cluster pod network.
+The first command shows one `/24` block per node. The second shows which node is the control plane. The other node is the worker.
 
-## Step 2: Read the nodes
+## Step 2: run a pod on the worker (check `worker-pod`)
 
-Count the nodes and read the range of the worker. The label selector `!node-role.kubernetes.io/control-plane` keeps only nodes that do not have the control-plane role label.
+A node affinity rule that requires the control-plane label to be absent places the pod on the worker, whatever its name. Save this as `pod-relay-worker.yaml`:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: relay-worker
+  namespace: starfleet-083-020-01-01
+  labels:
+    app: relay
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - key: node-role.kubernetes.io/control-plane
+            operator: DoesNotExist
+  containers:
+  - name: podinfo
+    image: ghcr.io/stefanprodan/podinfo:6.15.0
+    ports:
+    - containerPort: 9898
+```
+
+Apply it:
 
 ```sh
-kubectl get nodes --no-headers | wc -l
-kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].spec.podCIDR}'
+kubectl apply -f pod-relay-worker.yaml
 ```
 
-## Step 3: Find the node of shuttle
+## Step 3: run a pod on the control plane (check `control-plane-pod`)
+
+The control-plane node carries the taint `node-role.kubernetes.io/control-plane:NoSchedule`, so the pod needs a matching toleration as well as a node selector. Save this as `pod-relay-cp.yaml`:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: relay-cp
+  namespace: starfleet-083-020-01-01
+  labels:
+    app: relay
+spec:
+  nodeSelector:
+    node-role.kubernetes.io/control-plane: ""
+  tolerations:
+  - key: node-role.kubernetes.io/control-plane
+    operator: Exists
+    effect: NoSchedule
+  containers:
+  - name: podinfo
+    image: ghcr.io/stefanprodan/podinfo:6.15.0
+    ports:
+    - containerPort: 9898
+```
+
+Apply it:
 
 ```sh
-kubectl -n starfleet get pod shuttle -o jsonpath='{.spec.nodeName}'
+kubectl apply -f pod-relay-cp.yaml
 ```
 
-## Step 4: Save the report
+## Step 4: compare the pod addresses with the ranges
 
-This command reads the four values again and writes the ConfigMap in one step.
+Wait until both pods are ready, then show their nodes and addresses:
 
 ```sh
-kubectl -n starfleet create configmap cni-evidence \
-  --from-literal=cluster-cidr="$(kubectl -n kube-flannel get configmap kube-flannel-cfg -o 'jsonpath={.data.net-conf\.json}' | grep '"Network"' | sed -E 's/.*"Network": *"([^"]+)".*/\1/')" \
-  --from-literal=node-count="$(kubectl get nodes --no-headers | wc -l | tr -d ' ')" \
-  --from-literal=worker-pod-cidr="$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].spec.podCIDR}')" \
-  --from-literal=shuttle-node="$(kubectl -n starfleet get pod shuttle -o jsonpath='{.spec.nodeName}')"
+kubectl -n starfleet-083-020-01-01 wait --for=condition=Ready pod/relay-worker pod/relay-cp --timeout=180s
+kubectl -n starfleet-083-020-01-01 get pods -o wide
 ```
 
-Submit with `astrona submit -c sections/section-020/module-10/labs/lab-01`. When you finish, remove the environment with `astrona destroy ats-083-lab-020-01-01`.
+Each address lies inside the range of the node in its row. If an address were outside, the network plugin would be reading a wrong range.
+
+## Step 5: record the ranges (check `node-ranges`)
+
+Create the ConfigMap with one `--from-literal` per node. Replace the node names and ranges with the values from step 1:
+
+```sh
+kubectl -n starfleet-083-020-01-01 create configmap node-ranges \
+  --from-literal=<control-plane-node>=<its podCIDR> \
+  --from-literal=<worker-node>=<its podCIDR>
+```
+
+Check the result with `kubectl -n starfleet-083-020-01-01 get configmap node-ranges -o yaml`.
+
+## Step 6: submit
+
+When `astrona submit --watch` shows every check passing, stop it and run `astrona submit`. This grades the lab for real, ends the attempt and removes the lab.
 
 ## Common pitfalls
 
 > [!WARNING]
-> Do not type the values from memory: node names and ranges differ in every cluster. The value of `cluster-cidr` is only the block, for example `10.244.0.0/16`, and not the whole JSON line. If `worker-pod-cidr` is empty, the label selector was written without the quotes and the shell changed it.
+> Do not set `hostNetwork: true` on the pods. A host-network pod shows the node address and takes nothing from the pod range.
+>
+> Do not remove the control-plane taint from the node to place `relay-cp`. Add a toleration to the pod instead; the task forbids changes to Node objects.
+>
+> Do not copy the range from the internal address of a node. `spec.podCIDR` and `status.addresses` belong to different networks.

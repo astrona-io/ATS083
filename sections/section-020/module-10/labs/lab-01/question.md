@@ -1,25 +1,9 @@
----
-draft: true
-exam_objectives:
-- Managing IPAM and Pod CIDR Allocation
----
-# Record The Pod Ranges Of The Nodes
+# Pin Pods To Node Pod Ranges
 
-Solve this question on: `terminal`
+The platform team wants proof that the node IPAM controller gave each node its own pod range, and that pods take their address from the range of the node they run on. Work in namespace `starfleet-083-020-01-01`.
 
-The `starfleet` namespace and the `outpost` namespace run on a cluster that uses flannel as its network plugin. The platform team wants a short report of the pod network of the cluster. Read the values from the live cluster. Do not guess them.
+1. Create pod `relay-worker` with image `ghcr.io/stefanprodan/podinfo:6.15.0` that runs on the worker node (the node without the control-plane role).
+2. Create pod `relay-cp` with the same image that runs on the control-plane node.
+3. Create ConfigMap `node-ranges` with one key per node: the key is the node name, the value is the pod range from the Node object, for example `10.244.0.0/24`.
 
-Connect to the cluster first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
-
-```sh
-export KUBECONFIG="$(astrona kubeconfig ats-083-lab-020-01-01)"
-```
-
-Create the ConfigMap `cni-evidence` in the namespace `starfleet` with these four keys:
-
-1. `cluster-cidr`: the pod network that flannel routes, taken from the field `Network` in `net-conf.json` of the ConfigMap `kube-flannel-cfg` in `kube-flannel`.
-2. `node-count`: the number of nodes in the cluster.
-3. `worker-pod-cidr`: the pod CIDR of the node that does not have the control-plane role.
-4. `shuttle-node`: the name of the node that runs the Pod `shuttle` in `starfleet`.
-
-The grader reads the same values from the live API and compares them with your ConfigMap. Do not change any other object.
+Both pods must use the pod network, not the host network. Do not change any Node object.

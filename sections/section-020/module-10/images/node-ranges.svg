@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 390" width="840" height="390" role="img" aria-labelledby="title desc">
+  <title id="title">How node ranges are cut from the cluster CIDR</title>
+  <desc id="desc">The node IPAM controller in kube-controller-manager takes the next free /24 block of the cluster CIDR 10.244.0.0/16 and writes it into spec.podCIDR of each new Node. Three controller-manager flags control the split.</desc>
+  <style>
+    .box { fill: #f4f5f7; stroke: #5b6472; }
+    .ask { fill: #fff7e0; stroke: #b7791f; }
+    .ok { fill: #e3f5e8; stroke: #2f855a; }
+    .drop { fill: #fde8e8; stroke: #c53030; }
+    .box, .ask, .ok, .drop { stroke-width: 1.5; }
+    .frame { fill: none; stroke: #9aa5b4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2933; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .label { font-size: 13px; font-weight: 600; fill: #7b8494; }
+    .strong { font-weight: 600; }
+    .good { fill: #2f855a; }
+    .bad { fill: #c53030; }
+    .line { fill: none; stroke: #7b8494; stroke-width: 1.5; }
+    .badline { fill: none; stroke: #c53030; stroke-width: 1.5; stroke-dasharray: 6 5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#7b8494" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="arrowbad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#c53030" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="ask" x="290" y="30" width="260" height="56" rx="8"/>
+  <text x="420.0" y="54" text-anchor="middle" class="strong">Cluster CIDR</text>
+  <text x="420.0" y="72" text-anchor="middle" class="code">10.244.0.0/16</text>
+  <rect class="box" x="270" y="140" width="300" height="56" rx="8"/>
+  <text x="420.0" y="164" text-anchor="middle" class="strong">node IPAM controller</text>
+  <text x="420.0" y="182" text-anchor="middle" class="code">kube-controller-manager</text>
+  <path class="line" d="M420 86 V138" marker-end="url(#arrow)"/>
+  <rect class="ok" x="80" y="270" width="280" height="70" rx="8"/>
+  <text x="220.0" y="292" text-anchor="middle" class="strong">Node: control-plane</text>
+  <text x="220.0" y="310" text-anchor="middle" class="code">spec.podCIDR</text>
+  <text x="220.0" y="328" text-anchor="middle" class="code">10.244.0.0/24</text>
+  <rect class="ok" x="480" y="270" width="280" height="70" rx="8"/>
+  <text x="620.0" y="292" text-anchor="middle" class="strong">Node: worker</text>
+  <text x="620.0" y="310" text-anchor="middle" class="code">spec.podCIDR</text>
+  <text x="620.0" y="328" text-anchor="middle" class="code">10.244.1.0/24</text>
+  <path class="line" d="M340 196 L240 268" marker-end="url(#arrow)"/>
+  <path class="line" d="M500 196 L600 268" marker-end="url(#arrow)"/>
+  <text x="250" y="228" text-anchor="middle" class="label">next free /24</text>
+  <text x="600" y="228" text-anchor="middle" class="label">next free /24</text>
+  <text x="420" y="370" text-anchor="middle" class="code">--allocate-node-cidrs  --cluster-cidr  --node-cidr-mask-size</text>
+</svg>

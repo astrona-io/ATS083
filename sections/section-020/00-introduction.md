@@ -1,30 +1,30 @@
----
-draft: true
-exam_objectives:
-- Managing IPAM and Pod CIDR Allocation
----
 # Managing IPAM and Pod CIDR Allocation
 
-This section explains how a Kubernetes cluster decides which IP address each pod receives. The work happens at two levels. The cluster gives each node a range of addresses, called the pod CIDR. The CNI plugin on the node then hands out single addresses from that range.
+Picture a cluster where new pods suddenly stay in `ContainerCreating` on one node, while the same pods start fine on every other node. Nothing is wrong with the image or the scheduler. The node has simply run out of pod addresses. To find and fix faults like this, you need to know who hands out pod addresses, and where they keep track of them.
 
-Each module has a landing page, two reading parts and a summary. The readings use a private playground for hands-on steps. Each module has one graded lab, and the section ends with a capstone lab and a knowledge check.
+Kubernetes splits this work into two levels. The cluster gives each node a range of addresses, called the pod CIDR. The Container Network Interface (CNI) plugin on the node then hands out single addresses from that range, a job called IP address management (IPAM). Services get their addresses from a third range, which the API server manages.
 
-## Modules
+In this section, you learn how each of these ranges is set, where you can read it, and what goes wrong when a range is full, overlaps another network or needs a second address family.
 
-**Pod CIDR Allocation To Nodes**
+## What you will learn
 
-- Explain what the cluster CIDR is and which component splits it into node ranges.
-- Name the flags of the kube-controller-manager that control node range allocation.
-- Read the pod CIDR of a node from the Node object.
-- Explain how flannel learns the range of its node.
+The section moves from the cluster down to a single address:
 
-**IPAM In The CNI Plugin**
+- **Pod CIDR Allocation To Nodes.** How the node IPAM controller cuts the cluster CIDR into one range per node, how flannel learns that range, and how IPv4/IPv6 dual-stack adds a second range for every node, pod and Service.
+- **IPAM In The CNI Plugin.** How the `host-local` IPAM plugin picks and records each pod address, how many pods a range can hold, what an exhausted range looks like, and how the API server allocates Service cluster IPs.
 
-- Describe how the host-local IPAM plugin chooses and records a pod address.
-- Find the files in which host-local keeps its state.
-- Calculate how many pods a node range can hold.
-- Recognise the symptoms of an exhausted range and of overlapping networks.
+## How this section works
 
-## Labs and quiz
+Each module has its own playground: a private two-node `kind` cluster that runs Kubernetes v1.35 with flannel. Start it from the first page of the module and keep it running while you read, because every page has commands to try.
 
-The labs are marked UNTESTED: they passed static checks and have not been run. The capstone lab combines the skills of the section. The quiz has single-choice questions and a pass score of 70 percent.
+When a page teaches a skill you can be graded on, a lab comes right after it. A lab gives you a short task in a fresh cluster and checks your result. Each module ends with a summary, and the section ends with a capstone lab and a short knowledge check.
+
+## By the end of this section
+
+You will be able to:
+
+- read the cluster CIDR, the range of each node and the address of each pod, and match them;
+- explain the kube-controller-manager flags that control node ranges, also for a dual-stack cluster;
+- set `ipFamilyPolicy` and `ipFamilies` on a Service and predict the cluster IPs it gets;
+- find the allocation files of `host-local` and release addresses that stale files hold;
+- give a Service a fixed cluster IP from the static band of the Service range.

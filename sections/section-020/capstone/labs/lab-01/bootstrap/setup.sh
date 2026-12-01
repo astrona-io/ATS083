@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Creates the starting state of this environment on the empty kind cluster.
+# Creates the starting state of this lab on the empty kind cluster.
 set -euo pipefail
-if [[ "$(kubectl config current-context)" != "kind-astro-ats-083-lab-020-cap" ]]; then
+context="${ASTRONA_KUBE_CONTEXT:-kind-astro-ats-083-lab-020-cap}"
+if [[ "$(kubectl config current-context)" != "$context" ]]; then
   printf 'Refusing to operate on another Kubernetes context\n' >&2
   exit 1
 fi
@@ -24,6 +25,24 @@ kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=300s
 kubectl wait --for=condition=Ready nodes --all --timeout=180s
 kubectl -n kube-system rollout status deployment/coredns --timeout=300s
 kubectl apply -f "$bootstrap_directory/manifests/start.yaml"
-kubectl -n starfleet rollout status deployment/probe --timeout=180s
-kubectl -n starfleet wait --for=condition=Ready pod/shuttle --timeout=120s
-kubectl -n outpost wait --for=condition=Ready pod/drifter --timeout=120s
+kubectl -n starfleet-083-020-cap rollout status deployment/probe --timeout=180s
+cluster="${ASTRONA_KIND_CLUSTER:-astro-ats-083-lab-020-cap}"
+engine="${ASTRONA_CONTAINER_ENGINE:-podman}"
+worker_cidr="$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].spec.podCIDR}')"
+[[ "$worker_cidr" == *.0/24 ]] || { printf 'Unexpected worker range: %s\n' "$worker_cidr" >&2; exit 1; }
+prefix="${worker_cidr%.0/24}"
+plant_stale() {
+  # Each stale file names a free address and holds a container ID that no sandbox has.
+  "$engine" exec "$cluster-worker" sh -c '
+    set -eu
+    directory=/var/lib/cni/networks/cbr0
+    mkdir -p "$directory"
+    for host in $(seq "$2" "$3"); do
+      file="$directory/$1.$host"
+      [ -e "$file" ] && continue
+      id=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n")
+      printf "%s\r\neth0" "$id" > "$file"
+    done' sh "$prefix" "$1" "$2"
+}
+# Leave one reservation behind that no sandbox owns.
+plant_stale 254 254

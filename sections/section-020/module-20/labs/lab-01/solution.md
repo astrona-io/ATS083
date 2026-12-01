@@ -1,57 +1,71 @@
----
-draft: true
-exam_objectives:
-- Managing IPAM and Pod CIDR Allocation
----
-# Trace A Pod Address To Its Node Range: Solution
+# Release Leaked Pod Addresses — Solution
 
-Connect to the cluster first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
+You solve this lab by deleting the stale allocation files on the worker. Keep `astrona submit --watch` running in a second terminal: it grades the lab again and again while you work and records nothing. Each check below turns green as you finish its task.
 
-```sh
-export KUBECONFIG="$(astrona kubeconfig ats-083-lab-020-02-01)"
-```
+## Step 1: confirm the cause
 
-## Step 1: Read the address and node of shuttle
+Read the events of one `crew` pod:
 
 ```sh
-kubectl -n starfleet get pod shuttle -o jsonpath='{.status.podIP}'
-kubectl -n starfleet get pod shuttle -o jsonpath='{.spec.nodeName}'
+kubectl -n starfleet-083-020-02-01 get pods -l app=crew -o wide
+kubectl -n starfleet-083-020-02-01 describe pod -l app=crew | grep -m1 -A2 FailedCreatePodSandBox
 ```
 
-## Step 2: Read the range of that node
+The message ends with `no IP addresses available in range set`, so the IPAM plugin of the worker has no free address.
 
-Replace `NODE` with the name from step 1.
+## Step 2: list the addresses that pods really hold
+
+List the pods on the worker with their addresses. Pods that use the host network show the node address and own no file:
 
 ```sh
-kubectl get node NODE -o jsonpath='{.spec.podCIDR}'
+worker=$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].metadata.name}')
+kubectl get pods -A --field-selector spec.nodeName="$worker" -o custom-columns=NAME:.metadata.name,HOSTNET:.spec.hostNetwork,IP:.status.podIP
 ```
 
-## Step 3: Count the crew pods
+Keep the addresses in the `IP` column of the rows where `HOSTNET` is `<none>`.
 
-The node ranges are `/24` blocks, so a pod belongs to a range when its address starts with the same three octets. List the addresses and compare them with the worker range.
+## Step 3: remove the stale files (checks `stale-files-removed` and `live-files-kept`)
+
+Start a debug pod on the worker. It shares the network of the node, so it needs no address from the range:
 
 ```sh
-kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].spec.podCIDR}'
-kubectl -n starfleet get pods -l app=crew -o wide
-kubectl -n starfleet get pods -l app=crew --no-headers | wc -l
+kubectl debug node/"$worker" -it --image=busybox:1.37.0 -- sh
 ```
 
-## Step 4: Save the report
+Inside the debug pod, list the files and delete every file whose name is not one of the addresses from step 2. Replace the addresses in `keep` with your own list:
 
 ```sh
-SHUTTLE_NODE="$(kubectl -n starfleet get pod shuttle -o jsonpath='{.spec.nodeName}')"
-WORKER_CIDR="$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].spec.podCIDR}')"
-PREFIX="${WORKER_CIDR%.*}."
-kubectl -n starfleet create configmap cni-evidence \
-  --from-literal=shuttle-ip="$(kubectl -n starfleet get pod shuttle -o jsonpath='{.status.podIP}')" \
-  --from-literal=shuttle-node-cidr="$(kubectl get node "$SHUTTLE_NODE" -o jsonpath='{.spec.podCIDR}')" \
-  --from-literal=crew-on-worker="$(kubectl -n starfleet get pods -l app=crew -o jsonpath='{range .items[*]}{.status.podIP}{"\n"}{end}' | awk -v p="$PREFIX" 'index($1, p) == 1 { n++ } END { print n + 0 }')" \
-  --from-literal=crew-total="$(kubectl -n starfleet get pods -l app=crew --no-headers | wc -l | tr -d ' ')"
+cd /host/var/lib/cni/networks/cbr0
+keep="10.244.1.2 10.244.1.3"
+for file in *.*.*.*; do
+  case " $keep " in *" $file "*) ;; *) rm "$file" ;; esac
+done
+ls
+exit
 ```
 
-Submit with `astrona submit -c sections/section-020/module-20/labs/lab-01`. When you finish, remove the environment with `astrona destroy ats-083-lab-020-02-01`.
+Only your listed addresses, `last_reserved_ip.0` and the lock file remain.
+
+## Step 4: let the crew pods start (check `crew-running`)
+
+The kubelet retries the failed sandboxes on its own. Wait for the rollout:
+
+```sh
+kubectl -n starfleet-083-020-02-01 rollout status deployment/crew --timeout=300s
+kubectl -n starfleet-083-020-02-01 get pods -l app=crew -o wide
+```
+
+All 3 pods run on the worker, with addresses from its range. Delete the debug pod with `kubectl delete pod` and its name from `kubectl get pods`.
+
+## Step 5: submit
+
+When `astrona submit --watch` shows every check passing, stop it and run `astrona submit`. This grades the lab for real, ends the attempt and removes the lab.
 
 ## Common pitfalls
 
 > [!WARNING]
-> The worker range and the control-plane range are different blocks. Count only pods inside the worker range, and do not take the count from the control-plane node. A pod that is still starting has no address yet, so wait until all four `crew` pods are `Running`.
+> Do not delete the whole directory. The files of running pods protect their addresses; without them the plugin can hand an address that is in use to a `crew` pod.
+>
+> Do not scale `crew` down or move it to the control plane. The task is to free the worker range, and the check requires the Deployment unchanged.
+>
+> Do not look for the address inside a file. The file name is the address; the content is the ID of the owning sandbox.
