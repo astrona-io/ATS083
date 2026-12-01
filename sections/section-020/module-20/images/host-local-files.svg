@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 380" width="840" height="380" role="img" aria-labelledby="title desc">
+  <title id="title">How host-local records an address</title>
+  <desc id="desc">The runtime calls the flannel plugin with ADD, flannel delegates to bridge, and bridge calls host-local. host-local writes one file per allocated address in /var/lib/cni/networks/cbr0, holding the container ID and interface name, plus last_reserved_ip.0 and a lock file.</desc>
+  <style>
+    .box { fill: #f4f5f7; stroke: #5b6472; }
+    .ask { fill: #fff7e0; stroke: #b7791f; }
+    .ok { fill: #e3f5e8; stroke: #2f855a; }
+    .drop { fill: #fde8e8; stroke: #c53030; }
+    .box, .ask, .ok, .drop { stroke-width: 1.5; }
+    .frame { fill: none; stroke: #9aa5b4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2933; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .label { font-size: 13px; font-weight: 600; fill: #7b8494; }
+    .strong { font-weight: 600; }
+    .good { fill: #2f855a; }
+    .bad { fill: #c53030; }
+    .line { fill: none; stroke: #7b8494; stroke-width: 1.5; }
+    .badline { fill: none; stroke: #c53030; stroke-width: 1.5; stroke-dasharray: 6 5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#7b8494" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="arrowbad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#c53030" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="box" x="20" y="60" width="150" height="60" rx="8"/>
+  <text x="95.0" y="86" text-anchor="middle" class="strong">container</text>
+  <text x="95.0" y="104" text-anchor="middle" class="strong">runtime</text>
+  <rect class="box" x="230" y="60" width="170" height="60" rx="8"/>
+  <text x="315.0" y="86" text-anchor="middle" class="strong">flannel plugin</text>
+  <text x="315.0" y="104" text-anchor="middle">then bridge</text>
+  <rect class="ask" x="460" y="60" width="170" height="60" rx="8"/>
+  <text x="545.0" y="86" text-anchor="middle" class="strong">host-local</text>
+  <text x="545.0" y="104" text-anchor="middle">IPAM plugin</text>
+  <path class="line" d="M170 90 H228" marker-end="url(#arrow)"/>
+  <path class="line" d="M400 90 H458" marker-end="url(#arrow)"/>
+  <text x="199" y="50" text-anchor="middle" class="label">ADD</text>
+  <text x="429" y="50" text-anchor="middle" class="label">ADD + ipam</text>
+  <rect class="frame" x="300" y="170" width="520" height="190" rx="8"/>
+  <text x="310" y="195" text-anchor="start" class="code">/var/lib/cni/networks/cbr0/</text>
+  <rect class="ok" x="320" y="215" width="190" height="28" rx="8"/>
+  <text x="415.0" y="234" text-anchor="middle" class="code">10.244.1.2</text>
+  <text x="530" y="234" text-anchor="start" class="code">&lt;container ID&gt; + eth0</text>
+  <rect class="ok" x="320" y="249" width="190" height="28" rx="8"/>
+  <text x="415.0" y="268" text-anchor="middle" class="code">10.244.1.3</text>
+  <text x="530" y="268" text-anchor="start" class="code">&lt;container ID&gt; + eth0</text>
+  <rect class="box" x="320" y="283" width="190" height="28" rx="8"/>
+  <text x="415.0" y="302" text-anchor="middle" class="code">last_reserved_ip.0</text>
+  <text x="530" y="302" text-anchor="start" class="code">10.244.1.3</text>
+  <rect class="box" x="320" y="317" width="190" height="28" rx="8"/>
+  <text x="415.0" y="336" text-anchor="middle" class="code">lock</text>
+  <text x="530" y="336" text-anchor="start" class="code">(empty)</text>
+  <path class="line" d="M545 120 V168" marker-end="url(#arrow)"/>
+  <text x="560" y="150" text-anchor="start" class="label">one file per address</text>
+</svg>

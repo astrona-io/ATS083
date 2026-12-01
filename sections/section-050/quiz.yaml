@@ -17,7 +17,7 @@ questions:
   difficulty: beginner
   learning_objective: Explain what Multus does
   source_readings:
-  - sections/section-050/module-01/course-01-how-multus-adds-interfaces.md
+  - sections/section-050/module-10/course-010-how-multus-adds-interfaces.md
   prompt: What does Multus do when the container runtime calls it with ADD?
   options:
   - id: a
@@ -40,7 +40,7 @@ questions:
   difficulty: beginner
   learning_objective: Name the interface names
   source_readings:
-  - sections/section-050/module-01/course-01-how-multus-adds-interfaces.md
+  - sections/section-050/module-10/course-010-how-multus-adds-interfaces.md
   prompt: A pod has one additional network and no interface name is chosen. Which
     interface names does the pod have?
   options:
@@ -63,7 +63,7 @@ questions:
   difficulty: intermediate
   learning_objective: Know where the CNI configuration is
   source_readings:
-  - sections/section-050/module-01/course-02-network-attachment-definitions-and-annotations.md
+  - sections/section-050/module-10/course-020-network-attachment-definitions-and-annotations.md
   prompt: Where does the CNI configuration of an additional network live?
   options:
   - id: a
@@ -85,7 +85,7 @@ questions:
   difficulty: intermediate
   learning_objective: Use the annotation syntax
   source_readings:
-  - sections/section-050/module-01/course-02-network-attachment-definitions-and-annotations.md
+  - sections/section-050/module-10/course-020-network-attachment-definitions-and-annotations.md
   prompt: Which annotation value attaches the definition side-net from the namespace
     starfleet and names the interface storage0?
   options:
@@ -110,7 +110,7 @@ questions:
   difficulty: intermediate
   learning_objective: Know when the annotation is read
   source_readings:
-  - sections/section-050/module-01/course-02-network-attachment-definitions-and-annotations.md
+  - sections/section-050/module-10/course-020-network-attachment-definitions-and-annotations.md
   prompt: You add a networks annotation to a running pod. What happens?
   options:
   - id: a
@@ -133,7 +133,7 @@ questions:
   difficulty: intermediate
   learning_objective: Find a missing definition
   source_readings:
-  - sections/section-050/module-02/course-01-reading-attachment-failures.md
+  - sections/section-050/module-20/course-010-reading-attachment-failures.md
   prompt: A pod in outpost names side-net in its annotation. The definition exists
     only in starfleet, and the annotation has no namespace. What is the result?
   options:
@@ -157,7 +157,7 @@ questions:
   difficulty: advanced
   learning_objective: Find a wrong plugin type
   source_readings:
-  - sections/section-050/module-02/course-01-reading-attachment-failures.md
+  - sections/section-050/module-20/course-010-reading-attachment-failures.md
   prompt: The definition of a pod has the type bridg instead of bridge. Which symptom
     do you expect?
   options:
@@ -183,7 +183,7 @@ questions:
   difficulty: advanced
   learning_objective: Check a repair
   source_readings:
-  - sections/section-050/module-02/course-02-repairing-attachments-and-checking-results.md
+  - sections/section-050/module-20/course-020-repairing-attachments-and-checking-results.md
   prompt: After you repair an attachment, which check proves that the pod got the
     extra interface?
   options:
@@ -202,3 +202,156 @@ questions:
     explanation: Correct. A Running pod alone does not prove the attachment.
   correct_option: d
   explanation: Correct. A Running pod alone does not prove the attachment.
+- id: ats083-050-q10
+  type: single_choice
+  difficulty: intermediate
+  learning_objective: Choose a secondary plugin type
+  source_readings:
+  - sections/section-050/module-10/course-030-secondary-plugins-and-address-plans.md
+  prompt: Pods need a second interface on the data centre network behind the node
+    interface eth0, but the switch port accepts only one MAC address. Which main plugin
+    fits?
+  options:
+  - id: a
+    text: bridge, because it connects the pod to a Linux bridge.
+    explanation: A bridge built by the plugin stays on the node and does not reach the
+      outside network.
+  - id: b
+    text: macvlan, because each interface gets its own MAC address.
+    explanation: Every macvlan interface has its own MAC address, which the switch port
+      would refuse.
+  - id: c
+    text: ipvlan, because every interface shares the MAC address of the master.
+    explanation: Correct. ipvlan interfaces share the MAC address of eth0.
+  - id: d
+    text: tuning, because it changes the MAC address of eth0.
+    explanation: tuning only changes an interface that another plugin built.
+  correct_option: c
+  explanation: Correct. ipvlan interfaces share the MAC address of eth0.
+- id: ats083-050-q11
+  type: single_choice
+  difficulty: intermediate
+  learning_objective: Explain the per-node limit of host-local
+  source_readings:
+  - sections/section-050/module-10/course-030-secondary-plugins-and-address-plans.md
+  - sections/section-050/module-10/course-020-network-attachment-definitions-and-annotations.md
+  prompt: A macvlan definition uses host-local with the same subnet on every node.
+    Two pods on different nodes get the same address. Why?
+  options:
+  - id: a
+    text: host-local keeps its record of used addresses in files on each node, so the
+      nodes do not know about each other.
+    explanation: Correct. Each node hands out addresses from its own record.
+  - id: b
+    text: Multus copies the address of the first pod to every pod of the definition.
+    explanation: Multus passes the request to the IPAM plugin; it does not copy addresses.
+  - id: c
+    text: The macvlan plugin ignores the IPAM plugin.
+    explanation: macvlan requires an IPAM block and uses its result.
+  - id: d
+    text: flannel hands out the secondary addresses from the pod range.
+    explanation: flannel only serves the default network.
+  correct_option: a
+  explanation: Correct. Each node hands out addresses from its own record.
+- id: ats083-050-q12
+  type: single_choice
+  difficulty: intermediate
+  learning_objective: Give one pod a fixed address from its annotation
+  source_readings:
+  - sections/section-050/module-10/course-030-secondary-plugins-and-address-plans.md
+  prompt: 'A pod has the annotation [{"name": "static-net", "ips": ["192.168.100.20/24"]}],
+    but net1 gets no address. The definition uses macvlan with static IPAM. What is
+    missing?'
+  options:
+  - id: a
+    text: A host-local block next to the static block.
+    explanation: A plugin has one IPAM block, and host-local would ignore the annotation.
+  - id: b
+    text: The text form side-net@net1 in the annotation.
+    explanation: The text form cannot carry an address at all.
+  - id: c
+    text: A gateway field in the annotation.
+    explanation: A gateway changes routes; it does not make the address reach the plugin.
+  - id: d
+    text: '"capabilities": {"ips": true} on the macvlan plugin.'
+    explanation: Correct. Without the ips capability, the plugin does not receive the
+      addresses from the annotation.
+  correct_option: d
+  explanation: Correct. Without the ips capability, the plugin does not receive the addresses
+    from the annotation.
+- id: ats083-050-q13
+  type: single_choice
+  difficulty: intermediate
+  learning_objective: Set a MAC address from the annotation
+  source_readings:
+  - sections/section-050/module-10/course-030-secondary-plugins-and-address-plans.md
+  prompt: You want the mac key of the networks annotation to set the MAC address of
+    net1. How must the definition look?
+  options:
+  - id: a
+    text: A single macvlan configuration with a mac field in the ipam block.
+    explanation: IPAM hands out addresses; it does not set MAC addresses.
+  - id: b
+    text: 'A configuration list with the main plugin first and then tuning with "capabilities":
+      {"mac": true}.'
+    explanation: Correct. tuning changes the interface that the main plugin built and
+      applies the MAC address it receives.
+  - id: c
+    text: A configuration list with tuning first and the main plugin after it.
+    explanation: tuning needs an interface to change, so it runs after the main plugin.
+  - id: d
+    text: Nothing, because Multus sets the MAC address itself.
+    explanation: Multus passes the value on; a plugin must apply it.
+  correct_option: b
+  explanation: Correct. tuning changes the interface that the main plugin built and applies
+    the MAC address it receives.
+- id: ats083-050-q14
+  type: single_choice
+  difficulty: beginner
+  learning_objective: Read the network-status annotation
+  source_readings:
+  - sections/section-050/module-10/course-020-network-attachment-definitions-and-annotations.md
+  prompt: What does the k8s.v1.cni.cncf.io/network-status annotation of a running pod
+    hold?
+  options:
+  - id: a
+    text: The list of networks that the pod asked for, copied from the networks annotation.
+    explanation: That is the networks annotation itself.
+  - id: b
+    text: Only the address of eth0.
+    explanation: It lists every network, not only the default one.
+  - id: c
+    text: One entry per network with the interface name, addresses and MAC address,
+      and default set to true on the network with the default route.
+    explanation: Correct. Multus writes it after the pod sandbox is built.
+  - id: d
+    text: The JSON of each NetworkAttachmentDefinition that the pod uses.
+    explanation: The status reports results, not configurations.
+  correct_option: c
+  explanation: Correct. Multus writes it after the pod sandbox is built.
+- id: ats083-050-q15
+  type: single_choice
+  difficulty: intermediate
+  learning_objective: Find the default network
+  source_readings:
+  - sections/section-050/module-10/course-010-how-multus-adds-interfaces.md
+  prompt: Multus is installed in its automatic mode next to flannel. Which configuration
+    does it use as the default network of every pod?
+  options:
+  - id: a
+    text: The first other CNI file in /etc/cni/net.d, which it writes into the Multus
+      file as the first delegate.
+    explanation: Correct. In a hand-written configuration, clusterNetwork names it
+      instead.
+  - id: b
+    text: The first NetworkAttachmentDefinition in the pod's namespace.
+    explanation: Definitions are additional networks unless clusterNetwork or the default-network
+      annotation names one.
+  - id: c
+    text: The plugin with the lowest number in /opt/cni/bin.
+    explanation: Binaries are not ordered or chosen by name.
+  - id: d
+    text: Whatever network the pod's annotation lists first.
+    explanation: The networks annotation lists additional networks only.
+  correct_option: a
+  explanation: Correct. In a hand-written configuration, clusterNetwork names it instead.

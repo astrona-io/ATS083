@@ -1,0 +1,65 @@
+apiVersion: astrona.io/v1
+metadata:
+  name: ats-083-lab-010-02-01
+  docs:
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
+runtime:
+  type: kind
+  kind:
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    preloadImages:
+    - ghcr.io/flannel-io/flannel:v0.28.11
+    - ghcr.io/flannel-io/flannel-cni-plugin:v1.10.0-flannel1
+    - registry.k8s.io/pause:3.10
+    - curlimages/curl:8.22.0
+    - ghcr.io/stefanprodan/podinfo:6.15.0
+    nodes:
+      workers: 1
+    networking:
+      disableDefaultCNI: true
+      podSubnet: 10.244.0.0/16
+bootstrap:
+  init:
+  - name: seed-lab
+    type: file
+    source: bootstrap/setup.sh
+teardown:
+  keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: flannel-running
+    description: The flannel DaemonSet kube-flannel-ds runs the image ghcr.io/flannel-io/flannel:v0.28.11 on both nodes and uses the pod network 10.244.0.0/16
+    type: file
+    source: validation/validate-flannel-running.sh
+    points: 1
+  - name: nodes-ready
+    description: Both nodes report the Ready condition
+    type: file
+    source: validation/validate-nodes-ready.sh
+    points: 1
+  - name: coredns-available
+    description: The Deployment coredns in kube-system is available
+    type: file
+    source: validation/validate-coredns-available.sh
+    points: 1
+  - name: cross-node-traffic
+    description: The pod shuttle on the worker node gets HTTP 200 from the pod probe on the control-plane node, and both pods have addresses from 10.244.0.0/16
+    type: file
+    source: validation/validate-cross-node-traffic.sh
+    points: 1

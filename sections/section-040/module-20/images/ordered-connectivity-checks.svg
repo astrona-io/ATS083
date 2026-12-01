@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 420" width="860" height="420" role="img" aria-labelledby="title desc">
+  <title id="title">Ordered checks for a failing request</title>
+  <desc id="desc">Check the name first, then the endpoints of the Service, then the target port, then a direct request to a pod address, and last the application. Stop at the first check that fails: it names the layer to fix.</desc>
+  <style>
+    .box { fill: #f4f5f7; stroke: #5b6472; }
+    .ask { fill: #fff7e0; stroke: #b7791f; }
+    .ok { fill: #e3f5e8; stroke: #2f855a; }
+    .drop { fill: #fde8e8; stroke: #c53030; }
+    .box, .ask, .ok, .drop { stroke-width: 1.5; }
+    .frame { fill: none; stroke: #9aa5b4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2933; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .label { font-size: 13px; font-weight: 600; fill: #7b8494; }
+    .good { fill: #2f855a; }
+    .bad { fill: #c53030; }
+    .strong { font-weight: 600; }
+    .line { fill: none; stroke: #7b8494; stroke-width: 1.5; }
+    .okline { fill: none; stroke: #2f855a; stroke-width: 1.75; }
+    .dashed { fill: none; stroke: #c53030; stroke-width: 1.5; stroke-dasharray: 6 5; }
+    .sep { stroke: #d5dae1; stroke-width: 1; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#7b8494" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="arrowok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#2f855a" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="arrowbad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#c53030" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+
+
+  <text class="label" x="30" y="30">ask in this order and stop at the first "no"</text>
+  <rect class="ask" x="30" y="44" width="380" height="56" rx="8"/>
+  <text class="strong" x="46" y="68">1. Does the name resolve?</text>
+  <text class="code" x="46" y="89">nslookup probe.starfleet</text>
+  <text x="440" y="68">No: DNS. Read resolv.conf, dnsPolicy,</text>
+  <text x="440" y="89">the kube-dns Service and CoreDNS pods.</text>
+  <path class="line" d="M220 100 V112" marker-end="url(#arrow)"/>
+
+  <rect class="ask" x="30" y="114" width="380" height="56" rx="8"/>
+  <text class="strong" x="46" y="138">2. Does the Service have ready endpoints?</text>
+  <text class="code" x="46" y="159">kubectl get endpointslices</text>
+  <text x="440" y="138">No: the selector misses the pod labels,</text>
+  <text x="440" y="159">or the pods are not ready.</text>
+  <path class="line" d="M220 170 V182" marker-end="url(#arrow)"/>
+
+  <rect class="ask" x="30" y="184" width="380" height="56" rx="8"/>
+  <text class="strong" x="46" y="208">3. Does targetPort match the container?</text>
+  <text class="code" x="46" y="229">targetPort vs containerPort</text>
+  <text x="440" y="208">No: connection refused on every pod.</text>
+  <text x="440" y="229">Point targetPort at the listening port.</text>
+  <path class="line" d="M220 240 V252" marker-end="url(#arrow)"/>
+
+  <rect class="ask" x="30" y="254" width="380" height="56" rx="8"/>
+  <text class="strong" x="46" y="278">4. Does a pod address answer directly?</text>
+  <text class="code" x="46" y="299">curl http://&lt;pod-ip&gt;:9898/</text>
+  <text x="440" y="278">No: the pod network. Check the CNI pods,</text>
+  <text x="440" y="299">routes and the tunnel between nodes.</text>
+  <path class="line" d="M220 310 V322" marker-end="url(#arrow)"/>
+
+  <rect class="ask" x="30" y="324" width="380" height="56" rx="8"/>
+  <text class="strong" x="46" y="348">5. Is the answer the right one?</text>
+  <text class="code" x="46" y="369">HTTP status and body</text>
+  <text x="440" y="348">No: the application or the path.</text>
+  <text x="440" y="369">The network is fine.</text>
+  <rect class="ok" x="30" y="392" width="380" height="20" rx="6"/>
+  <text class="label good" x="46" y="407">all five pass: the request works</text>
+</svg>

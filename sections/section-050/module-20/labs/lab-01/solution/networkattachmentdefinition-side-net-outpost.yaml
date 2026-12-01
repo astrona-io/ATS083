@@ -1,0 +1,7 @@
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: side-net
+  namespace: outpost-083-050-02-01
+spec:
+  config: '{"cniVersion": "1.0.0", "name": "side-net", "type": "bridge", "bridge": "side0", "ipam": {"type": "host-local", "subnet": "192.168.60.0/24"}}'

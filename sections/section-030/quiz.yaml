@@ -16,7 +16,7 @@ questions:
     difficulty: beginner
     learning_objective: "Explain what a pod network namespace is"
     source_readings:
-      - sections/section-030/module-01/course-01-the-network-namespace-of-a-pod.md
+      - sections/section-030/module-10/course-010-the-network-namespace-of-a-pod.md
     prompt: "Which statement about the network namespace of a pod is correct?"
     options:
       - id: a
@@ -39,7 +39,7 @@ questions:
     difficulty: intermediate
     learning_objective: "Explain how a veth pair connects a pod"
     source_readings:
-      - sections/section-030/module-01/course-01-the-network-namespace-of-a-pod.md
+      - sections/section-030/module-10/course-010-the-network-namespace-of-a-pod.md
     prompt: "A pod interface is shown as eth0@if with a number. What does the number identify?"
     options:
       - id: a
@@ -62,7 +62,7 @@ questions:
     difficulty: intermediate
     learning_objective: "Recognise an MTU fault"
     source_readings:
-      - sections/section-030/module-01/course-02-reading-links-routes-and-neighbours.md
+      - sections/section-030/module-10/course-020-reading-links-routes-and-neighbours.md
     prompt: "A ping between two pods works, but an HTTP response with a large body hangs. Which check of the pod interface is most useful?"
     options:
       - id: a
@@ -85,7 +85,7 @@ questions:
     difficulty: intermediate
     learning_objective: "Name the kube-proxy chains of a Service"
     source_readings:
-      - sections/section-030/module-02/course-01-iptables-and-the-service-rules.md
+      - sections/section-030/module-20/course-010-iptables-and-the-service-rules.md
     prompt: "In iptables mode, which chain performs the DNAT to the address of a pod?"
     options:
       - id: a
@@ -108,7 +108,7 @@ questions:
     difficulty: intermediate
     learning_objective: "Read rules without damaging them"
     source_readings:
-      - sections/section-030/module-02/course-01-iptables-and-the-service-rules.md
+      - sections/section-030/module-20/course-010-iptables-and-the-service-rules.md
     prompt: "A Service does not answer on one node. What is the safe way to inspect the rules of that node?"
     options:
       - id: a
@@ -131,7 +131,7 @@ questions:
     difficulty: advanced
     learning_objective: "Read a TCP capture"
     source_readings:
-      - sections/section-030/module-02/course-02-capturing-packets-with-tcpdump.md
+      - sections/section-030/module-20/course-020-capturing-packets-with-tcpdump.md
     prompt: "A capture in the client pod shows a repeated SYN to a Service address, and no reply. A capture in the server pod shows no packet at all. What does this show?"
     options:
       - id: a
@@ -154,7 +154,7 @@ questions:
     difficulty: advanced
     learning_objective: "Choose where to capture"
     source_readings:
-      - sections/section-030/module-02/course-02-capturing-packets-with-tcpdump.md
+      - sections/section-030/module-20/course-020-capturing-packets-with-tcpdump.md
     prompt: "You want to know whether the DNAT of a Service happened. What do you compare?"
     options:
       - id: a
@@ -171,3 +171,119 @@ questions:
         explanation: "The address of the pod is known, but it does not show what the node rewrote."
     correct_option: a
     explanation: "The destination changes from the Service address to the pod address."
+
+  - id: ats083-030-q08
+    type: single_choice
+    difficulty: intermediate
+    learning_objective: "Find the process ID of a pod container from its node"
+    source_readings:
+      - sections/section-030/module-10/course-030-entering-a-pod-namespace-from-the-node.md
+    prompt: "In a privileged shell on a node, which chain of commands gives you a process ID that nsenter can use to enter the network namespace of the pod shuttle?"
+    options:
+      - id: a
+        text: "crictl pods to get the sandbox ID, crictl ps --pod to get the container ID, then crictl inspect and read .info.pid."
+        explanation: "Correct. crictl talks to the container runtime on the node and returns the PID as the node sees it."
+      - id: b
+        text: "kubectl get pod shuttle -o yaml and read .metadata.uid."
+        explanation: "The UID identifies the pod object in the API, not a process on the node."
+      - id: c
+        text: "ip link and read the number after eth0@if."
+        explanation: "That number is an interface index, not a process ID."
+      - id: d
+        text: "iptables-save and read the comment of the pod's rule."
+        explanation: "iptables rules carry Service names, not process IDs."
+    correct_option: a
+    explanation: "crictl pods, crictl ps and crictl inspect lead from a pod name to a PID."
+
+  - id: ats083-030-q09
+    type: single_choice
+    difficulty: intermediate
+    learning_objective: "Explain when to change a pod route from the node"
+    source_readings:
+      - sections/section-030/module-10/course-030-entering-a-pod-namespace-from-the-node.md
+      - sections/section-030/module-10/course-020-reading-links-routes-and-neighbours.md
+    prompt: "kubectl exec shuttle -- ip route add default via 10.244.1.1 fails with \"Operation not permitted\". Why does nsenter -t <PID> -n ip route add ... from a privileged node shell work?"
+    options:
+      - id: a
+        text: "The container has no NET_ADMIN capability, while the node shell runs the node's ip with full rights in the same network namespace."
+        explanation: "Correct. The namespace is the same; only the rights differ."
+      - id: b
+        text: "nsenter creates a new network namespace for the pod."
+        explanation: "nsenter enters an existing namespace; it creates nothing."
+      - id: c
+        text: "Routes added from the node survive a pod restart."
+        explanation: "A new pod gets a fresh namespace from the CNI plugin; the change is lost."
+      - id: d
+        text: "The route is added to the node's routing table, which the pod also uses."
+        explanation: "With -n the command runs in the pod's namespace, not the node's."
+    correct_option: a
+    explanation: "nsenter brings the node's rights into the pod's namespace."
+
+  - id: ats083-030-q10
+    type: single_choice
+    difficulty: intermediate
+    learning_objective: "Bring tcpdump to a node that has none"
+    source_readings:
+      - sections/section-030/module-20/course-020-capturing-packets-with-tcpdump.md
+    prompt: "The kind node image has no tcpdump. How do you capture on the host veth of a pod on that node?"
+    options:
+      - id: a
+        text: "Start a node debug pod with a tool image such as nicolaka/netshoot:v0.14 and run tcpdump -i <veth> from that image."
+        explanation: "Correct. A node debug pod uses the host network, so it sees the host veth."
+      - id: b
+        text: "Run kubectl debug node/<node> -- chroot /host tcpdump."
+        explanation: "chroot /host uses the node's own file system, which has no tcpdump."
+      - id: c
+        text: "Run kubectl exec into the pod and capture on cni0."
+        explanation: "cni0 is in the node namespace, not in the pod."
+      - id: d
+        text: "Install tcpdump in the application image and redeploy."
+        explanation: "That changes the workload and creates a new pod with a new veth."
+    correct_option: a
+    explanation: "Run tcpdump from a tool image in a pod on the host network."
+
+  - id: ats083-030-q11
+    type: single_choice
+    difficulty: advanced
+    learning_objective: "Find packet filter rules that iptables-save does not show"
+    source_readings:
+      - sections/section-030/module-20/course-030-nftables-and-the-iptables-backends.md
+    prompt: "iptables -V prints (nf_tables), and iptables-save shows correct Service rules, yet requests to port 9898 are dropped on the node. What do you run next?"
+    options:
+      - id: a
+        text: "nft list ruleset, to see every nftables table, including tables created with nft directly."
+        explanation: "Correct. A table added with nft, for example on the forward hook, does not appear in iptables-save."
+      - id: b
+        text: "iptables -F, to rebuild the rules."
+        explanation: "Flushing removes the Service rules of the whole node."
+      - id: c
+        text: "ip neigh show on the node."
+        explanation: "The neighbour table does not show filter rules."
+      - id: d
+        text: "iptables-legacy-save, because nf_tables rules are hidden from iptables-save."
+        explanation: "With the nf_tables backend, iptables-save shows the iptables-nft rules; legacy tools show the other framework."
+    correct_option: a
+    explanation: "nft list ruleset shows all nftables tables; iptables-save shows only the iptables-format ones of its backend."
+
+  - id: ats083-030-q12
+    type: single_choice
+    difficulty: advanced
+    learning_objective: "Describe kube-proxy nftables mode"
+    source_readings:
+      - sections/section-030/module-20/course-030-nftables-and-the-iptables-backends.md
+    prompt: "On a cluster where kube-proxy runs with mode nftables, iptables-save -t nat shows no Service rules. Where are they?"
+    options:
+      - id: a
+        text: "In the nftables table kube-proxy, for example nft list table ip kube-proxy."
+        explanation: "Correct. nftables mode writes its own table instead of the KUBE- chains."
+      - id: b
+        text: "Nowhere; Services cannot work without KUBE-SERVICES."
+        explanation: "nftables mode uses the services chain and the service-ips map instead."
+      - id: c
+        text: "In the routing table of each pod."
+        explanation: "Pods route to a ClusterIP through their default route; the rewrite happens on the node."
+      - id: d
+        text: "In the iptables raw table."
+        explanation: "kube-proxy does not write Service rules into raw."
+    correct_option: a
+    explanation: "nftables mode keeps its rules in its own kube-proxy table."

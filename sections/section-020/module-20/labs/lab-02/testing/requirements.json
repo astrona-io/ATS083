@@ -1,0 +1,23 @@
+{
+  "context": "kind-astro-ats-083-lab-020-02-02",
+  "cluster": "astro-ats-083-lab-020-02-02",
+  "namespace": "starfleet-083-020-02-02",
+  "resources": [
+    {
+      "kind": "deployment",
+      "name": "lantern",
+      "namespace": "starfleet-083-020-02-02",
+      "expected": {
+        "metadata": {
+          "name": "lantern",
+          "namespace": "starfleet-083-020-02-02"
+        },
+        "spec": {
+          "replicas": 2
+        }
+      },
+      "state": "deployment"
+    }
+  ],
+  "behavior": []
+}

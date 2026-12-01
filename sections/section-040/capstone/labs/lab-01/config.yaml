@@ -1,16 +1,23 @@
 # yaml-language-server: $schema=https://cli.astrona.io/schema/lab-config.schema.json
-# Connectivity Capstone (LAB). UNTESTED: static checks only. Graded against the live cluster.
+# Repair Pod Connectivity End To End (LAB). Untested: checked by reading and static checks only.
 apiVersion: astrona.io/v1
 metadata:
   name: ats-083-lab-040-cap
   docs:
-    prerequisites: prerequisites.md
-    question: question.md
-    solution: solution.md
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
 runtime:
   type: kind
   kind:
-    image: kindest/node:v1.35.0@sha256:452d707d4862f52530247495d180205e029056831160e22870e37e3f6c1ac31f
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    preloadImages:
+    - ghcr.io/flannel-io/flannel:v0.28.11
+    - ghcr.io/flannel-io/flannel-cni-plugin:v1.10.0-flannel1
+    - registry.k8s.io/pause:3.10
+    - curlimages/curl:8.22.0
+    - ghcr.io/stefanprodan/podinfo:6.15.0
     nodes:
       workers: 1
     networking:
@@ -18,42 +25,44 @@ runtime:
       podSubnet: 10.244.0.0/16
 bootstrap:
   init:
-  - name: seed-environment
-    description: "Two-node kind cluster with flannel. The setup breaks three things: the CoreDNS zone, the selector of the Service `probe`, and the DNS settings of the pod `shuttle`."
+  - name: seed-lab
+    description: "Two-node kind cluster with flannel. The Service probe selects a label that no pod has, pod shuttle uses dnsPolicy None with an unreachable nameserver and the hostNetwork pod beacon uses dnsPolicy ClusterFirst."
     type: file
     source: bootstrap/setup.sh
-testing:
-  init:
-  - name: apply-reference-solution
-    description: Apply the reference solution
-    type: file
-    source: solution/apply.sh
-validation:
-  scripts:
-  - name: coredns-zone-fixed
-    description: "The Corefile serves the zone cluster.local and CoreDNS is ready"
-    type: file
-    source: validation/validate-coredns-zone-fixed.sh
-    hint: "Read the ConfigMap coredns in kube-system and restart the Deployment after a change."
-  - name: probe-has-endpoints
-    description: "The Service probe selects the probe pods and has endpoints"
-    type: file
-    source: validation/validate-probe-has-endpoints.sh
-    hint: "Compare spec.selector of the Service with the labels of the pods."
-  - name: shuttle-uses-cluster-dns
-    description: "The pod shuttle runs with the default cluster DNS policy"
-    type: file
-    source: validation/validate-shuttle-uses-cluster-dns.sh
-    hint: "A pod cannot change dnsPolicy while it runs. Delete it and create it again without dnsPolicy None."
-  - name: shuttle-reaches-probe
-    description: "The pod shuttle reaches probe by its short name"
-    type: file
-    source: validation/validate-shuttle-reaches-probe.sh
-    hint: "Fix the three faults, then request http://probe:9898/ from shuttle."
-  - name: drifter-reaches-probe
-    description: "The pod drifter reaches probe by its cross-namespace name"
-    type: file
-    source: validation/validate-drifter-reaches-probe.sh
-    hint: "Use the name probe.starfleet.svc.cluster.local from drifter."
 teardown:
   keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: probe-endpoints
+    description: "The Service probe selects both probe pods and its EndpointSlice lists both pod addresses as ready"
+    type: file
+    source: validation/validate-probe-endpoints.sh
+    points: 1
+  - name: shuttle-dns
+    description: "Pod shuttle uses dnsPolicy ClusterFirst and reaches http://probe:9898/ by the short name"
+    type: file
+    source: validation/validate-shuttle-dns.sh
+    points: 1
+  - name: beacon-dns
+    description: "The hostNetwork pod beacon uses dnsPolicy ClusterFirstWithHostNet and reaches the full name of the probe Service"
+    type: file
+    source: validation/validate-beacon-dns.sh
+    points: 1
+  - name: drifter-reaches-probe
+    description: "Pod drifter in outpost-083-040-cap reaches http://probe.starfleet-083-040-cap.svc.cluster.local:9898/"
+    type: file
+    source: validation/validate-drifter-reaches-probe.sh
+    points: 1

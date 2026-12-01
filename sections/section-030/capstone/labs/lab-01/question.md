@@ -1,25 +1,10 @@
----
-draft: true
-exam_objectives:
-- Using Linux Tools (iptables, ip, tcpdump) for Packet-level Issues
----
-# Packet-level Capstone
+# Trace And Repair A Broken Pod Path
 
-Solve this question on: `terminal`
+In namespace `starfleet-083-030-cap`, the pod `shuttle` cannot reach the Service `probe` on port 9898. Two faults on the worker node break the path.
 
-A two-node cluster uses flannel. The platform team needs a report of the network settings of one pod and of the Service `probe`, and a pod that runs in the network namespace of its node. Read all values from the live cluster. Do not guess them.
+1. Give `shuttle` one IPv4 default route via the `cni0` address of its node, on `eth0`.
+2. Remove the nftables rule on the worker node that drops TCP port 9898.
+3. Make `shuttle` get HTTP 200 from `http://<probe ClusterIP>:9898/healthz`.
+4. Create the pod `netcheck` in `starfleet-083-030-cap` with the image `nicolaka/netshoot:v0.14` and the host network, on the worker node. In it, save a capture to `/tmp/probe.pcap` that holds a reply from the `probe` pod on port 9898 to `shuttle`.
 
-Connect to the cluster first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
-
-```sh
-export KUBECONFIG="$(astrona kubeconfig ats-083-lab-030-cap)"
-```
-
-1. Create the Pod `netcheck` in the namespace `outpost`. Use the image `curlimages/curl:8.22.0` with the command `sh -c "while true; do sleep 30; done"`. It must use the network of its node (`hostNetwork: true`).
-2. Create the ConfigMap `packet-report` in the namespace `starfleet` with these keys:
-   - `drifter-ip`: the IPv4 address of `eth0` in the Pod `drifter` in `outpost`, without the prefix length.
-   - `drifter-mtu`: the MTU of `eth0` in the same pod.
-   - `probe-service-ip`: the cluster IP of the Service `probe`.
-   - `probe-endpoint-ip`: the pod address that the EndpointSlice of `probe` lists.
-
-The grader also checks that `netcheck` can reach the Service `probe` by its cluster IP. Do not change any other object.
+Repair the running `shuttle` pod: do not recreate it. Do not flush the rules of kube-proxy or flannel, and do not change the `probe` Deployment or Service.

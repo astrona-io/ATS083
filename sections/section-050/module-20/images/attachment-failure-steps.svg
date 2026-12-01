@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 300" width="860" height="300" role="img" aria-labelledby="title desc">
+  <title id="title">Where an attachment can fail</title>
+  <desc id="desc">Five steps in order: read the annotation, find the NetworkAttachmentDefinition, parse spec.config, run the plugin named by type, and get an address from IPAM. Each step has a typical fault under it: a malformed annotation, a missing definition or wrong namespace, invalid JSON, a plugin missing from /opt/cni/bin, and an exhausted or invalid range.</desc>
+  <style>
+    .box { fill: #f4f5f7; stroke: #5b6472; }
+    .ask { fill: #fff7e0; stroke: #b7791f; }
+    .ok { fill: #e3f5e8; stroke: #2f855a; }
+    .drop { fill: #fde8e8; stroke: #c53030; }
+    .box, .ask, .ok, .drop { stroke-width: 1.5; }
+    .frame { fill: none; stroke: #9aa5b4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2933; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .label { font-size: 13px; font-weight: 600; fill: #7b8494; }
+    .bad { fill: #c53030; }
+    .strong { font-weight: 600; }
+    .line { fill: none; stroke: #7b8494; stroke-width: 1.5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#7b8494" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="box" x="20" y="60" width="150" height="56" rx="8"/><text class="strong" x="95" y="84" text-anchor="middle">1. read</text><text class="code" x="95" y="104" text-anchor="middle">annotation</text>
+  <path class="line" d="M170 88 H188" marker-end="url(#arrow)"/>
+  <rect class="box" x="190" y="60" width="150" height="56" rx="8"/><text class="strong" x="265" y="84" text-anchor="middle">2. find</text><text class="code" x="265" y="104" text-anchor="middle">definition</text>
+  <path class="line" d="M340 88 H358" marker-end="url(#arrow)"/>
+  <rect class="box" x="360" y="60" width="150" height="56" rx="8"/><text class="strong" x="435" y="84" text-anchor="middle">3. parse</text><text class="code" x="435" y="104" text-anchor="middle">spec.config</text>
+  <path class="line" d="M510 88 H528" marker-end="url(#arrow)"/>
+  <rect class="box" x="530" y="60" width="150" height="56" rx="8"/><text class="strong" x="605" y="84" text-anchor="middle">4. run</text><text class="code" x="605" y="104" text-anchor="middle">type plugin</text>
+  <path class="line" d="M680 88 H698" marker-end="url(#arrow)"/>
+  <rect class="ok" x="700" y="60" width="140" height="56" rx="8"/><text class="strong" x="770" y="84" text-anchor="middle">5. IPAM</text><text class="code" x="770" y="104" text-anchor="middle">address</text>
+  <text class="label" x="20" y="40">one CNI ADD call, in this order</text>
+  <rect class="drop" x="20" y="160" width="150" height="70" rx="8"/><text x="95" y="188" text-anchor="middle">bad syntax</text><text x="95" y="208" text-anchor="middle">in the value</text>
+  <rect class="drop" x="190" y="160" width="150" height="70" rx="8"/><text x="265" y="188" text-anchor="middle">wrong name or</text><text x="265" y="208" text-anchor="middle">wrong namespace</text>
+  <rect class="drop" x="360" y="160" width="150" height="70" rx="8"/><text x="435" y="188" text-anchor="middle">invalid JSON,</text><text x="435" y="208" text-anchor="middle">trailing comma</text>
+  <rect class="drop" x="530" y="160" width="150" height="70" rx="8"/><text x="605" y="188" text-anchor="middle">no such binary</text><text class="code" x="605" y="208" text-anchor="middle">/opt/cni/bin</text>
+  <rect class="drop" x="700" y="160" width="140" height="70" rx="8"/><text x="770" y="188" text-anchor="middle">range full</text><text x="770" y="208" text-anchor="middle">or invalid</text>
+  <path class="line" d="M95 116 V158" marker-end="url(#arrow)"/><path class="line" d="M265 116 V158" marker-end="url(#arrow)"/><path class="line" d="M435 116 V158" marker-end="url(#arrow)"/><path class="line" d="M605 116 V158" marker-end="url(#arrow)"/><path class="line" d="M770 116 V158" marker-end="url(#arrow)"/>
+  <text class="bad" x="430" y="270" text-anchor="middle">The event FailedCreatePodSandBox names the step that failed. Read it to the end.</text>
+</svg>

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ferry
+  namespace: outpost-083-050-02-01
+  annotations:
+    k8s.v1.cni.cncf.io/networks: side-net
+spec:
+  containers:
+  - name: client
+    image: curlimages/curl:8.22.0
+    command: ["sh", "-c", "while true; do sleep 30; done"]

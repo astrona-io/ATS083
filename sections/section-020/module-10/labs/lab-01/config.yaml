@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://cli.astrona.io/schema/lab-config.schema.json
+apiVersion: astrona.io/v1
+metadata:
+  name: ats-083-lab-020-01-01
+  docs:
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
+runtime:
+  type: kind
+  kind:
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    preloadImages:
+    - ghcr.io/flannel-io/flannel:v0.28.11
+    - ghcr.io/flannel-io/flannel-cni-plugin:v1.10.0-flannel1
+    - registry.k8s.io/pause:3.10
+    - curlimages/curl:8.22.0
+    - ghcr.io/stefanprodan/podinfo:6.15.0
+    nodes:
+      workers: 1
+    networking:
+      disableDefaultCNI: true
+      podSubnet: 10.244.0.0/16
+bootstrap:
+  init:
+  - name: seed-lab
+    description: "Two-node kind cluster with flannel and the empty namespace starfleet-083-020-01-01."
+    type: file
+    source: bootstrap/setup.sh
+teardown:
+  keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: worker-pod
+    description: "Pod relay-worker runs podinfo on the worker node and holds an address from the worker pod range"
+    type: file
+    source: validation/validate-worker-pod.sh
+    points: 1
+  - name: control-plane-pod
+    description: "Pod relay-cp runs podinfo on the control-plane node and holds an address from the control-plane pod range"
+    type: file
+    source: validation/validate-control-plane-pod.sh
+    points: 1
+  - name: node-ranges
+    description: "ConfigMap node-ranges maps every node name to the spec.podCIDR of that node"
+    type: file
+    source: validation/validate-node-ranges.sh
+    points: 1

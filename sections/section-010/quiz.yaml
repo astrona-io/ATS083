@@ -17,7 +17,7 @@ questions:
   difficulty: beginner
   learning_objective: Name where a node keeps CNI configuration files and plugin binaries
   source_readings:
-  - sections/section-010/module-01/course-01-cni-configuration-and-binary-directories.md
+  - sections/section-010/module-10/course-010-cni-configuration-and-binary-directories.md
   prompt: Which pair of default directories holds the CNI configuration files and
     the CNI plugin binaries on a node?
   options:
@@ -45,7 +45,7 @@ questions:
   difficulty: beginner
   learning_objective: Say which component calls a CNI plugin
   source_readings:
-  - sections/section-010/module-01/course-01-cni-configuration-and-binary-directories.md
+  - sections/section-010/module-10/course-010-cni-configuration-and-binary-directories.md
   prompt: Which component runs the CNI plugin when a pod sandbox starts?
   options:
   - id: a
@@ -73,7 +73,7 @@ questions:
   learning_objective: Explain how the runtime chooses between several configuration
     files
   source_readings:
-  - sections/section-010/module-01/course-01-cni-configuration-and-binary-directories.md
+  - sections/section-010/module-10/course-010-cni-configuration-and-binary-directories.md
   prompt: A node has the files `10-flannel.conflist` and `05-old.conflist` in `/etc/cni/net.d`.
     Both are valid. Which file does a runtime such as containerd use as the default
     network?
@@ -102,7 +102,7 @@ questions:
   difficulty: intermediate
   learning_objective: Explain the meaning of `type` in a plugin entry
   source_readings:
-  - sections/section-010/module-01/course-01-cni-configuration-and-binary-directories.md
+  - sections/section-010/module-10/course-010-cni-configuration-and-binary-directories.md
   prompt: In a `.conflist` file, what does the `type` field of a plugin entry identify?
   options:
   - id: a
@@ -129,7 +129,7 @@ questions:
   difficulty: intermediate
   learning_objective: Explain how plugins in a chain share information
   source_readings:
-  - sections/section-010/module-01/course-02-cni-operations-and-result.md
+  - sections/section-010/module-10/course-020-cni-operations-and-result.md
   prompt: In a chain of two plugins, how does the second plugin learn what the first
     plugin did?
   options:
@@ -158,7 +158,7 @@ questions:
   difficulty: beginner
   learning_objective: Name the CNI operations
   source_readings:
-  - sections/section-010/module-01/course-02-cni-operations-and-result.md
+  - sections/section-010/module-10/course-020-cni-operations-and-result.md
   prompt: Which operation does the runtime call to remove a pod from the network when
     its sandbox stops?
   options:
@@ -186,7 +186,7 @@ questions:
   difficulty: intermediate
   learning_objective: Name how the runtime passes data to a plugin
   source_readings:
-  - sections/section-010/module-01/course-02-cni-operations-and-result.md
+  - sections/section-010/module-10/course-020-cni-operations-and-result.md
   prompt: How does the runtime pass the operation and the network configuration to
     a plugin binary?
   options:
@@ -216,7 +216,7 @@ questions:
   difficulty: advanced
   learning_objective: Explain how flannel delegates the work of an ADD call
   source_readings:
-  - sections/section-010/module-01/course-02-cni-operations-and-result.md
+  - sections/section-010/module-10/course-020-cni-operations-and-result.md
   prompt: The `flannel` CNI plugin receives an `ADD` call. What does it do with the
     file `/run/flannel/subnet.env`?
   options:
@@ -245,7 +245,7 @@ questions:
   difficulty: beginner
   learning_objective: Explain why a node is NotReady without a plugin
   source_readings:
-  - sections/section-010/module-02/course-01-why-nodes-stay-notready.md
+  - sections/section-010/module-20/course-010-why-nodes-stay-notready.md
   prompt: A new cluster has no network plugin and `/etc/cni/net.d` is empty. Why are
     the nodes `NotReady`?
   options:
@@ -274,7 +274,7 @@ questions:
   difficulty: intermediate
   learning_objective: Say which pods run without a pod network
   source_readings:
-  - sections/section-010/module-02/course-01-why-nodes-stay-notready.md
+  - sections/section-010/module-20/course-010-why-nodes-stay-notready.md
   prompt: On a node that has no network plugin, which pods can still run?
   options:
   - id: a
@@ -301,7 +301,7 @@ questions:
   difficulty: intermediate
   learning_objective: Explain how flannel installs its configuration
   source_readings:
-  - sections/section-010/module-02/course-02-installing-and-verifying-flannel.md
+  - sections/section-010/module-20/course-020-installing-and-verifying-flannel.md
   prompt: Which part of the flannel DaemonSet pod writes `/etc/cni/net.d/10-flannel.conflist`
     on the node?
   options:
@@ -329,7 +329,7 @@ questions:
   difficulty: advanced
   learning_objective: Explain how flannel gets the pod range of a node
   source_readings:
-  - sections/section-010/module-02/course-02-installing-and-verifying-flannel.md
+  - sections/section-010/module-20/course-020-installing-and-verifying-flannel.md
   prompt: Flannel runs with `--kube-subnet-mgr`. Where does it read the pod address
     range of its node?
   options:
@@ -357,7 +357,7 @@ questions:
   difficulty: intermediate
   learning_objective: Choose the right verification for the overlay
   source_readings:
-  - sections/section-010/module-02/course-02-installing-and-verifying-flannel.md
+  - sections/section-010/module-20/course-020-installing-and-verifying-flannel.md
   prompt: All nodes are `Ready` and a new pod has an address in `10.244.0.0/16`. Which
     check still proves that the overlay carries traffic between nodes?
   options:
@@ -375,3 +375,60 @@ questions:
     explanation: Correct. Only a cross-node request uses the VXLAN path.
   correct_option: d
   explanation: Correct. Only a cross-node request uses the VXLAN path.
+- id: ats083-010-q14
+  type: single_choice
+  difficulty: intermediate
+  learning_objective: Predict the order of plugin calls in a chain for ADD and DEL
+  source_readings:
+  - sections/section-010/module-10/course-030-network-configuration-list-and-versions.md
+  prompt: A `.conflist` lists the plugins `flannel` and then `portmap`. In which order
+    does the runtime call them for `ADD` and for `DEL`?
+  options:
+  - id: a
+    text: "`flannel` then `portmap` for both `ADD` and `DEL`"
+    explanation: Not correct. `ADD` runs the list in order, and `DEL` runs it in reverse
+      order, so `portmap` is removed first.
+  - id: b
+    text: "`portmap` then `flannel` for both `ADD` and `DEL`"
+    explanation: Not correct. `ADD` runs the list in order, so `flannel` runs first
+      and `portmap` gets its result as `prevResult`.
+  - id: c
+    text: "`flannel` then `portmap` for `ADD`, and `portmap` then `flannel` for `DEL`"
+    explanation: Correct. `ADD` runs the list in order, and `DEL` runs it in reverse
+      order.
+  - id: d
+    text: Both at the same time, because they work on different parts of the network
+    explanation: Not correct. The runtime calls the plugins one after the other, and
+      each later plugin needs the result of the one before it.
+  correct_option: c
+  explanation: Correct. `ADD` runs the list in order, and `DEL` runs it in reverse
+    order.
+- id: ats083-010-q15
+  type: single_choice
+  difficulty: intermediate
+  learning_objective: Roll out a change of the flannel CNI chain to every node
+  source_readings:
+  - sections/section-010/module-20/course-030-adding-a-plugin-to-the-chain.md
+  prompt: You add the `bandwidth` plugin to the key `cni-conf.json` in the ConfigMap
+    `kube-flannel-cfg` and apply it. A minute later, `10-flannel.conflist` on the
+    nodes still lists only `flannel` and `portmap`. What is missing?
+  options:
+  - id: a
+    text: A restart of the kubelet on every node
+    explanation: Not correct. The init container `install-cni` copies the list only
+      when a flannel pod starts, so the DaemonSet `kube-flannel-ds` must be restarted.
+  - id: b
+    text: A restart of the DaemonSet `kube-flannel-ds`
+    explanation: Correct. The init container `install-cni` copies the list only when
+      a flannel pod starts, so the DaemonSet must be restarted.
+  - id: c
+    text: A new value for `cniVersion`
+    explanation: Not correct. The version does not decide when the file is copied;
+      `install-cni` copies it only when a flannel pod starts.
+  - id: d
+    text: Nothing; the kubelet updates the node file within a few minutes
+    explanation: Not correct. The kubelet updates the mounted ConfigMap inside the pod,
+      but `install-cni` has finished and does not copy the file again.
+  correct_option: b
+  explanation: Correct. The init container `install-cni` copies the list only when
+    a flannel pod starts, so the DaemonSet `kube-flannel-ds` must be restarted.

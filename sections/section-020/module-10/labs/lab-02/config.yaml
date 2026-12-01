@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://cli.astrona.io/schema/lab-config.schema.json
+apiVersion: astrona.io/v1
+metadata:
+  name: ats-083-lab-020-01-02
+  docs:
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
+runtime:
+  type: kind
+  kind:
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    preloadImages:
+    - ghcr.io/flannel-io/flannel:v0.28.11
+    - ghcr.io/flannel-io/flannel-cni-plugin:v1.10.0-flannel1
+    - registry.k8s.io/pause:3.10
+    - curlimages/curl:8.22.0
+    - ghcr.io/stefanprodan/podinfo:6.15.0
+    nodes:
+      workers: 1
+    networking:
+      disableDefaultCNI: true
+      podSubnet: 10.244.0.0/16
+bootstrap:
+  init:
+  - name: seed-lab
+    description: "Two-node kind cluster with flannel, the beacon Deployment, the single-stack Service lantern and the shuttle pod in starfleet-083-020-01-02."
+    type: file
+    source: bootstrap/setup.sh
+teardown:
+  keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: beacon-service
+    description: "Service beacon uses PreferDualStack, holds one IPv4 cluster IP and sends port 80 to both beacon pods on 9898"
+    type: file
+    source: validation/validate-beacon-service.sh
+    points: 1
+  - name: lantern-policy
+    description: "Service lantern was changed in place to PreferDualStack and kept its cluster IP"
+    type: file
+    source: validation/validate-lantern-policy.sh
+    points: 1
+  - name: family-report
+    description: "ConfigMap family-report holds the worker spec.podCIDRs and the shuttle status.podIPs, comma-separated"
+    type: file
+    source: validation/validate-family-report.sh
+    points: 1

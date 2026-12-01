@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://cli.astrona.io/schema/lab-config.schema.json
+# Repair A Service Selector And Target Port (LAB). Untested: checked by reading and static checks only.
+apiVersion: astrona.io/v1
+metadata:
+  name: ats-083-lab-040-02-01
+  docs:
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
+runtime:
+  type: kind
+  kind:
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    preloadImages:
+    - ghcr.io/flannel-io/flannel:v0.28.11
+    - ghcr.io/flannel-io/flannel-cni-plugin:v1.10.0-flannel1
+    - registry.k8s.io/pause:3.10
+    - curlimages/curl:8.22.0
+    - ghcr.io/stefanprodan/podinfo:6.15.0
+    nodes:
+      workers: 1
+    networking:
+      disableDefaultCNI: true
+      podSubnet: 10.244.0.0/16
+bootstrap:
+  init:
+  - name: seed-lab
+    description: "Two-node kind cluster with flannel. The Service probe selects a label that no pod has and sends traffic to port 9999."
+    type: file
+    source: bootstrap/setup.sh
+teardown:
+  keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: service-selector
+    description: "The Service probe selects both probe pods and its EndpointSlice lists both pod addresses as ready"
+    type: file
+    source: validation/validate-service-selector.sh
+    points: 1
+  - name: service-target-port
+    description: "The Service probe forwards port 9898 to the container port 9898 (by number or by the name http)"
+    type: file
+    source: validation/validate-service-target-port.sh
+    points: 1
+  - name: shuttle-reaches-probe
+    description: "Pod shuttle on the control-plane node reaches the Service probe and each probe pod address across the node boundary"
+    type: file
+    source: validation/validate-shuttle-reaches-probe.sh
+    points: 1
+  - name: drifter-reaches-probe
+    description: "Pod drifter in outpost-083-040-02-01 reaches http://probe.starfleet-083-040-02-01:9898/"
+    type: file
+    source: validation/validate-drifter-reaches-probe.sh
+    points: 1

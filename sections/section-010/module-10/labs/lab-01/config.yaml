@@ -1,0 +1,66 @@
+apiVersion: astrona.io/v1
+metadata:
+  name: ats-083-lab-010-01-01
+  docs:
+    prerequisites: docs/prerequisites.md
+    examQuestion: question.md
+    caseStudy: docs/case-study.md
+    guide: solution.md
+runtime:
+  type: kind
+  kind:
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    preloadImages:
+    - ghcr.io/flannel-io/flannel:v0.28.11
+    - ghcr.io/flannel-io/flannel-cni-plugin:v1.10.0-flannel1
+    - registry.k8s.io/pause:3.10
+    - curlimages/curl:8.22.0
+    - ghcr.io/stefanprodan/podinfo:6.15.0
+    - busybox:1.37.0
+    nodes:
+      workers: 1
+    networking:
+      disableDefaultCNI: true
+      podSubnet: 10.244.0.0/16
+bootstrap:
+  init:
+  - name: seed-lab
+    type: file
+    source: bootstrap/setup.sh
+teardown:
+  keepCluster: false
+testing:
+  init:
+  - name: verify-start
+    description: Verify the starting state and reject the unfinished lab
+    type: file
+    source: testing/verify-start.sh
+  - name: reference-result
+    type: file
+    source: solution/apply.sh
+  - name: wait-solved
+    description: Wait until the reference solution settles and every outcome passes
+    type: file
+    source: testing/wait-solved.sh
+validation:
+  scripts:
+  - name: worker-config
+    description: The first CNI configuration file in name order on the worker node is 10-flannel.conflist, with the plugins flannel and portmap
+    type: file
+    source: validation/validate-worker-config.sh
+    points: 1
+  - name: stale-config-kept
+    description: The stale file 05-old-net.conflist is no longer in /etc/cni/net.d on the worker and is kept unchanged in /root/cni-backup
+    type: file
+    source: validation/validate-stale-config-kept.sh
+    points: 1
+  - name: shuttle-running
+    description: The shuttle pod runs on the worker node with an address from the pod range of that node
+    type: file
+    source: validation/validate-shuttle-running.sh
+    points: 1
+  - name: probe-reached
+    description: The shuttle pod on the worker node gets HTTP 200 from the probe Service, whose pod runs on the control-plane node
+    type: file
+    source: validation/validate-probe-reached.sh
+    points: 1

@@ -1,24 +1,10 @@
----
-draft: true
-exam_objectives:
-- Managing IPAM and Pod CIDR Allocation
----
 # IPAM Capstone
 
-Solve this question on: `terminal`
+The platform team needs a new pod on the worker node, a fixed Service address for it, and a record of the cluster's address ranges. One leaked `host-local` reservation is still on the worker. Work in namespace `starfleet-083-020-cap`.
 
-A two-node cluster uses flannel. The platform team wants an audit of pod address allocation and one new pod on the worker node. Read all values from the live cluster. Do not guess them.
+1. Create pod `latecomer` with label `app: latecomer` and image `ghcr.io/stefanprodan/podinfo:6.15.0` (port 9898). It runs on the worker node.
+2. Create Service `relay` with `ipFamilyPolicy: PreferDualStack` and cluster IP `10.96.0.30`. It sends port 80 to `latecomer` on port 9898.
+3. Remove every allocation file in `/var/lib/cni/networks/cbr0` on the worker whose address no pod holds. Keep the files of running pods.
+4. Create ConfigMap `ipam-report` with keys `control-plane-cidr`, `worker-cidr` (the pod range of each node) and `service-cidr` (the range of ServiceCIDR `kubernetes`).
 
-Connect to the cluster first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
-
-```sh
-export KUBECONFIG="$(astrona kubeconfig ats-083-lab-020-cap)"
-```
-
-1. Create the Pod `latecomer` in the namespace `outpost`. Use the image `curlimages/curl:8.22.0` with the command `sh -c "while true; do sleep 30; done"`. It must run on the node that does not have the control-plane role. Use a `nodeSelector` on the label `kubernetes.io/hostname`.
-2. Create the ConfigMap `ipam-report` in the namespace `starfleet` with these keys:
-   - `control-plane-cidr`: the pod CIDR of the control-plane node.
-   - `worker-cidr`: the pod CIDR of the worker node.
-   - `pods-outside-ranges`: the number of pods that have an address outside the pod CIDR of their node. Do not count pods that use the host network. Count after `latecomer` is running.
-
-The grader reads the same values from the live API. Do not change any other object.
+Do not change the Node objects, Deployment `probe` or the flannel configuration.

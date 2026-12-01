@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: tender
+  namespace: starfleet-083-050-01-01
+  annotations:
+    k8s.v1.cni.cncf.io/networks: side-net@data0
+spec:
+  containers:
+  - name: client
+    image: curlimages/curl:8.22.0
+    command: ["sh", "-c", "while true; do sleep 30; done"]

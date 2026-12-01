@@ -1,91 +1,107 @@
----
-draft: true
-exam_objectives:
-- Troubleshooting Pod Connectivity (DNS, pod-to-pod)
----
-# Connectivity Capstone: Solution
+# Repair Pod Connectivity End To End — Solution
 
-Connect to the cluster first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
+You solve this lab with the ordered checks from both modules: first the Service and its endpoints, then the DNS settings of each client. Keep `astrona submit --watch` running in a second terminal: it grades the lab again and again while you work and records nothing. Each check below turns green as you finish its task.
+
+## Step 1: look at the starting state
 
 ```sh
-export KUBECONFIG="$(astrona kubeconfig ats-083-lab-040-cap)"
+kubectl -n starfleet-083-040-cap get pods -o wide --show-labels
+kubectl -n starfleet-083-040-cap get service probe -o yaml
+kubectl -n starfleet-083-040-cap get endpointslices -l kubernetes.io/service-name=probe
+kubectl -n starfleet-083-040-cap get pods -o custom-columns=NAME:.metadata.name,POLICY:.spec.dnsPolicy,HOSTNET:.spec.hostNetwork
+kubectl -n starfleet-083-040-cap exec shuttle -- cat /etc/resolv.conf
 ```
 
-## Step 1: Test from both clients
+You find three faults. The Service selects `app: probe-v2`, so it has no endpoints. `shuttle` uses `dnsPolicy: "None"` with the nameserver 192.0.2.53, which nobody answers on. `beacon` uses the host network with `ClusterFirst`, which falls back to the resolver of the node.
+
+## Step 2: fix the Service (check `probe-endpoints`)
 
 ```sh
-kubectl -n starfleet exec shuttle -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://probe:9898/
-kubectl -n outpost exec drifter -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://probe.starfleet.svc.cluster.local:9898/
+kubectl -n starfleet-083-040-cap patch service probe --type merge -p '{"spec":{"selector":{"app":"probe"}}}'
+kubectl -n starfleet-083-040-cap get endpointslices -l kubernetes.io/service-name=probe -o wide
 ```
 
-Both fail. Because both clients fail, start with the part that both depend on, which is the cluster DNS.
+Both pod addresses appear. The `targetPort` is already `http`, so leave it.
 
-## Step 2: Repair CoreDNS
+## Step 3: give shuttle the cluster DNS (check `shuttle-dns`)
 
-```sh
-kubectl -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}'
-```
+The DNS fields cannot change on a running pod, so you delete it and create it again. Save this as `pod-shuttle.yaml`. It keeps the node placement and drops the custom `dnsConfig`:
 
-The `kubernetes` line names the zone `clusterx.local`. Edit the ConfigMap, change it to `cluster.local` and restart CoreDNS.
-
-```sh
-kubectl -n kube-system edit configmap coredns
-kubectl -n kube-system rollout restart deployment/coredns
-kubectl -n kube-system rollout status deployment/coredns
-```
-
-## Step 3: Repair the Service
-
-Test the request from `drifter` again. The name now resolves, but the Service has no endpoints.
-
-```sh
-kubectl -n starfleet get endpointslices -l kubernetes.io/service-name=probe
-kubectl -n starfleet get service probe -o jsonpath='{.spec.selector}'
-kubectl -n starfleet patch service probe --type merge -p '{"spec":{"selector":{"app":"probe"}}}'
-```
-
-## Step 4: Repair shuttle
-
-The request from `drifter` works now, and the request from `shuttle` still fails. Read the DNS settings of the pod:
-
-```sh
-kubectl -n starfleet get pod shuttle -o jsonpath='{.spec.dnsPolicy}'
-kubectl -n starfleet exec shuttle -- cat /etc/resolv.conf
-```
-
-The policy is `None` and the nameserver is not the cluster DNS. The policy cannot be changed on a running pod, so delete the pod and create it again without `dnsPolicy`.
-
-```sh
-kubectl -n starfleet delete pod shuttle
-kubectl apply -f - <<'POD'
+```yaml
 apiVersion: v1
 kind: Pod
 metadata:
   name: shuttle
-  namespace: starfleet
+  namespace: starfleet-083-040-cap
   labels:
     app: shuttle
 spec:
+  nodeSelector:
+    node-role.kubernetes.io/control-plane: ""
+  tolerations:
+  - key: node-role.kubernetes.io/control-plane
+    operator: Exists
+    effect: NoSchedule
+  dnsPolicy: ClusterFirst
   containers:
   - name: client
     image: curlimages/curl:8.22.0
     command: ["sh", "-c", "while true; do sleep 30; done"]
-POD
-kubectl -n starfleet wait --for=condition=Ready pod/shuttle --timeout=120s
 ```
-
-## Step 5: Test again
 
 ```sh
-kubectl -n starfleet exec shuttle -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://probe:9898/
-kubectl -n outpost exec drifter -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://probe.starfleet.svc.cluster.local:9898/
+kubectl -n starfleet-083-040-cap delete pod shuttle
+kubectl apply -f pod-shuttle.yaml
 ```
 
-Both requests print `200`.
+## Step 4: give beacon the cluster DNS on the host network (check `beacon-dns`)
 
-Submit with `astrona submit -c sections/section-040/capstone/labs/lab-01`. When you finish, remove the environment with `astrona destroy ats-083-lab-040-cap`.
+Save this as `pod-beacon.yaml`:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: beacon
+  namespace: starfleet-083-040-cap
+  labels:
+    app: beacon
+spec:
+  hostNetwork: true
+  dnsPolicy: ClusterFirstWithHostNet
+  containers:
+  - name: client
+    image: curlimages/curl:8.22.0
+    command: ["sh", "-c", "while true; do sleep 30; done"]
+```
+
+```sh
+kubectl -n starfleet-083-040-cap delete pod beacon
+kubectl apply -f pod-beacon.yaml
+```
+
+## Step 5: test from every client (checks `shuttle-dns`, `beacon-dns` and `drifter-reaches-probe`)
+
+```sh
+kubectl -n starfleet-083-040-cap wait --for=condition=Ready pod/shuttle pod/beacon
+kubectl -n starfleet-083-040-cap exec shuttle -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://probe:9898/
+kubectl -n starfleet-083-040-cap exec beacon -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://probe.starfleet-083-040-cap.svc.cluster.local:9898/
+kubectl -n outpost-083-040-cap exec drifter -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://probe.starfleet-083-040-cap.svc.cluster.local:9898/
+```
+
+Each prints `200`. `drifter` needed no change: it failed only because the Service had no endpoints.
+
+## Step 6: submit
+
+When `astrona submit --watch` shows every check passing, stop it and run `astrona submit`. This grades the lab for real, ends the attempt and removes the lab.
 
 ## Common pitfalls
 
 > [!WARNING]
-> Fix the faults in the order of dependency: DNS first, then the Service, then the single pod. If you test the Service before DNS works, the name fails and hides the Service fault. Create the new `shuttle` pod with the same name and image, otherwise the checks cannot find it.
+> Fix the Service before you judge DNS. A name that resolves to a Service without endpoints still fails, and that looks like a DNS fault from the client.
+>
+> If you start from `kubectl get pod -o yaml`, remove `status`, `metadata.uid`, `metadata.resourceVersion` and `metadata.creationTimestamp` before you apply it. A create with a `resourceVersion` is rejected.
+>
+> Setting `dnsPolicy: ClusterFirst` but keeping `dnsConfig` merges the bad nameserver 192.0.2.53 into the resolver file. Remove the block.
+>
+> Do not drop `hostNetwork: true` from `beacon` to make DNS work. Use `ClusterFirstWithHostNet`.

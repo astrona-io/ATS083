@@ -1,25 +1,10 @@
----
-draft: true
-exam_objectives:
-- Troubleshooting Pod Connectivity (DNS, pod-to-pod)
----
-# Connectivity Capstone
+# Repair Pod Connectivity End To End
 
-Solve this question on: `terminal`
+No client can reach the podinfo pods behind the Service `probe` in `starfleet-083-040-cap`. More than one fault is involved.
 
-Applications in the cluster cannot reach the Service `probe` in the namespace `starfleet`. More than one thing is wrong. Use an ordered set of checks to find every fault and repair it.
+1. The Service `probe` selects both probe pods, forwards to the container port 9898, and its EndpointSlice lists both pod addresses as ready.
+2. Pod `shuttle` uses `dnsPolicy: ClusterFirst` with no custom `dnsConfig` and gets status 200 from `http://probe:9898/`.
+3. Pod `beacon` keeps `hostNetwork: true`, uses `dnsPolicy: ClusterFirstWithHostNet` and gets status 200 from `http://probe.starfleet-083-040-cap.svc.cluster.local:9898/`.
+4. Pod `drifter` in `outpost-083-040-cap` gets status 200 from `http://probe.starfleet-083-040-cap.svc.cluster.local:9898/`.
 
-Connect to the cluster first. A kubeconfig is the file that tells `kubectl` which cluster and credentials to use.
-
-```sh
-export KUBECONFIG="$(astrona kubeconfig ats-083-lab-040-cap)"
-```
-
-Requirements:
-
-1. CoreDNS serves the zone `cluster.local` and all its pods are ready.
-2. The Service `probe` selects the pods of the Deployment `probe` and has at least one endpoint address.
-3. The pod `shuttle` in `starfleet` is Running, uses the default cluster DNS policy and reaches `http://probe:9898/` with status 200. The pod must keep its name, its namespace and the image `curlimages/curl:8.22.0` with a command that keeps it running.
-4. The pod `drifter` in `outpost` reaches `http://probe.starfleet.svc.cluster.local:9898/` with status 200.
-
-Do not change the Deployment `probe` or the pod `drifter`.
+Keep the pod names, namespaces, node placement and the image `curlimages/curl:8.22.0`. Do not change the Deployment `probe` or anything in `kube-system`.

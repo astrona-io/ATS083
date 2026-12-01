@@ -17,7 +17,7 @@ questions:
   difficulty: beginner
   learning_objective: Name the directory of CNI configuration files
   source_readings:
-  - sections/section-010/module-01/course-01-cni-configuration-and-binary-directories.md
+  - sections/section-010/module-10/course-010-cni-configuration-and-binary-directories.md
   prompt: Where does the container runtime look for CNI configuration files by default?
   options:
   - id: a
@@ -44,7 +44,7 @@ questions:
   difficulty: intermediate
   learning_objective: Name the CNI operation that creates a pod interface
   source_readings:
-  - sections/section-010/module-01/course-02-cni-operations-and-result.md
+  - sections/section-010/module-10/course-020-cni-operations-and-result.md
   prompt: Which CNI operation does the runtime call when it sets up the network of
     a new pod sandbox?
   options:
@@ -67,7 +67,7 @@ questions:
   difficulty: intermediate
   learning_objective: Diagnose a NotReady node without a network plugin
   source_readings:
-  - sections/section-010/module-02/course-01-why-nodes-stay-notready.md
+  - sections/section-010/module-20/course-010-why-nodes-stay-notready.md
   prompt: A new cluster has no network plugin and its nodes stay NotReady. What is
     the cause?
   options:
@@ -95,7 +95,7 @@ questions:
   difficulty: beginner
   learning_objective: Name the owner of spec.podCIDR
   source_readings:
-  - sections/section-020/module-01/course-01-the-cluster-cidr-and-node-ranges.md
+  - sections/section-020/module-10/course-010-the-cluster-cidr-and-node-ranges.md
   prompt: Which component writes spec.podCIDR into a Node object?
   options:
   - id: a
@@ -121,7 +121,7 @@ questions:
   difficulty: intermediate
   learning_objective: Find where host-local keeps its state
   source_readings:
-  - sections/section-020/module-02/course-01-the-host-local-ipam-plugin.md
+  - sections/section-020/module-20/course-010-the-host-local-ipam-plugin.md
   prompt: Where does host-local record the addresses it has handed out?
   options:
   - id: a
@@ -143,7 +143,7 @@ questions:
   difficulty: advanced
   learning_objective: Recognise an exhausted node range
   source_readings:
-  - sections/section-020/module-02/course-02-capacity-exhaustion-and-overlap.md
+  - sections/section-020/module-20/course-020-capacity-exhaustion-and-overlap.md
   prompt: Pods fail with FailedCreatePodSandBox on one node only, with an error about
     no addresses in the range set. What is the cause?
   options:
@@ -166,7 +166,7 @@ questions:
   difficulty: beginner
   learning_objective: Explain a pod network namespace
   source_readings:
-  - sections/section-030/module-01/course-01-the-network-namespace-of-a-pod.md
+  - sections/section-030/module-10/course-010-the-network-namespace-of-a-pod.md
   prompt: What does a pod network namespace contain?
   options:
   - id: a
@@ -188,7 +188,7 @@ questions:
   difficulty: intermediate
   learning_objective: Pick the right ip command for routes
   source_readings:
-  - sections/section-030/module-01/course-02-reading-links-routes-and-neighbours.md
+  - sections/section-030/module-10/course-020-reading-links-routes-and-neighbours.md
   prompt: Which command shows the routing table inside a pod?
   options:
   - id: a
@@ -214,7 +214,7 @@ questions:
   difficulty: intermediate
   learning_objective: Choose a capture filter
   source_readings:
-  - sections/section-030/module-02/course-02-capturing-packets-with-tcpdump.md
+  - sections/section-030/module-20/course-020-capturing-packets-with-tcpdump.md
   prompt: How do you capture only traffic to port 9898 on interface eth0?
   options:
   - id: a
@@ -236,7 +236,7 @@ questions:
   difficulty: beginner
   learning_objective: Name the file that sets the resolver of a pod
   source_readings:
-  - sections/section-040/module-01/course-01-how-pods-resolve-names.md
+  - sections/section-040/module-10/course-010-how-pods-resolve-names.md
   prompt: Which file in a pod lists the DNS server and the search domains?
   options:
   - id: a
@@ -260,31 +260,31 @@ questions:
 - id: ats083-final-q11
   type: single_choice
   difficulty: intermediate
-  learning_objective: Name the object that holds the Corefile
+  learning_objective: Choose the DNS policy of a hostNetwork pod
   source_readings:
-  - sections/section-040/module-01/course-02-diagnosing-dns-failures.md
-  prompt: Which object holds the CoreDNS configuration?
+  - sections/section-040/module-10/course-010-how-pods-resolve-names.md
+  prompt: A pod sets hostNetwork to true and cannot resolve Service names. Which dnsPolicy makes it use the cluster DNS?
   options:
   - id: a
-    text: The DaemonSet kube-dns
-    explanation: Not correct. The Corefile is the key Corefile in the ConfigMap.
+    text: Default
+    explanation: Not correct. Default copies the resolver of the node, which does not know Service names.
   - id: b
-    text: The Node object
-    explanation: Not correct. The Corefile is the key Corefile in the ConfigMap.
+    text: ClusterFirst
+    explanation: Not correct. With hostNetwork, ClusterFirst falls back to the resolver of the node.
   - id: c
-    text: The ConfigMap coredns in kube-system
-    explanation: Correct. The Corefile is the key Corefile in the ConfigMap.
+    text: ClusterFirstWithHostNet
+    explanation: Correct. This policy gives a hostNetwork pod the kube-dns address as nameserver.
   - id: d
-    text: The Secret coredns in default
-    explanation: Not correct. The Corefile is the key Corefile in the ConfigMap.
+    text: None, with no dnsConfig
+    explanation: Not correct. None needs at least one nameserver in dnsConfig.
   correct_option: c
-  explanation: The Corefile is the key Corefile in the ConfigMap.
+  explanation: A hostNetwork pod needs ClusterFirstWithHostNet to use the cluster DNS.
 - id: ats083-final-q12
   type: single_choice
   difficulty: intermediate
   learning_objective: Find why a Service has no endpoints
   source_readings:
-  - sections/section-040/module-02/course-02-diagnosing-connection-failures.md
+  - sections/section-040/module-20/course-020-diagnosing-connection-failures.md
   prompt: A Service has no endpoints although its pods run. What is the most likely
     cause?
   options:
@@ -307,7 +307,7 @@ questions:
   difficulty: beginner
   learning_objective: Explain what Multus does
   source_readings:
-  - sections/section-050/module-01/course-01-how-multus-adds-interfaces.md
+  - sections/section-050/module-10/course-010-how-multus-adds-interfaces.md
   prompt: What does Multus do?
   options:
   - id: a
@@ -334,7 +334,7 @@ questions:
   difficulty: intermediate
   learning_objective: Use the attachment annotation
   source_readings:
-  - sections/section-050/module-01/course-02-network-attachment-definitions-and-annotations.md
+  - sections/section-050/module-10/course-020-network-attachment-definitions-and-annotations.md
   prompt: Which annotation requests a secondary network for a pod?
   options:
   - id: a
@@ -356,7 +356,7 @@ questions:
   difficulty: advanced
   learning_objective: Find a missing definition
   source_readings:
-  - sections/section-050/module-02/course-01-reading-attachment-failures.md
+  - sections/section-050/module-20/course-010-reading-attachment-failures.md
   prompt: A pod stays in ContainerCreating and the event names a missing network attachment
     definition. What is the fix?
   options:

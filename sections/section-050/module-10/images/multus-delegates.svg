@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 400" width="840" height="400" role="img" aria-labelledby="title desc">
+  <title id="title">Multus calls the default network, then each additional network</title>
+  <desc id="desc">The container runtime reads the first file in /etc/cni/net.d, the Multus file, and calls Multus with ADD. Multus reads the pod annotation and the NetworkAttachmentDefinitions from the API, calls flannel as the default network to create eth0, then calls the bridge plugin for side-net to create net1, and returns one result to the runtime.</desc>
+  <style>
+    .box { fill: #f4f5f7; stroke: #5b6472; }
+    .ask { fill: #fff7e0; stroke: #b7791f; }
+    .ok { fill: #e3f5e8; stroke: #2f855a; }
+    .drop { fill: #fde8e8; stroke: #c53030; }
+    .box, .ask, .ok, .drop { stroke-width: 1.5; }
+    .frame { fill: none; stroke: #9aa5b4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2933; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .label { font-size: 13px; font-weight: 600; fill: #7b8494; }
+    .bad { fill: #c53030; }
+    .strong { font-weight: 600; }
+    .line { fill: none; stroke: #7b8494; stroke-width: 1.5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#7b8494" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="box" x="30" y="40" width="200" height="56" rx="8"/>
+  <text class="strong" x="130" y="64" text-anchor="middle">container runtime</text>
+  <text class="code" x="130" y="84" text-anchor="middle">CNI ADD</text>
+  <path class="line" d="M230 68 H318" marker-end="url(#arrow)"/>
+  <text class="label" x="274" y="58" text-anchor="middle">00- file</text>
+  <rect class="ask" x="320" y="40" width="200" height="56" rx="8"/>
+  <text class="strong" x="420" y="64" text-anchor="middle">Multus</text>
+  <text class="code" x="420" y="84" text-anchor="middle">/opt/cni/bin/multus</text>
+  <path class="line" d="M520 68 H608" marker-end="url(#arrow)"/>
+  <text class="label" x="564" y="58" text-anchor="middle">reads</text>
+  <rect class="box" x="610" y="30" width="200" height="76" rx="8"/>
+  <text class="strong" x="710" y="54" text-anchor="middle">Kubernetes API</text>
+  <text class="code" x="710" y="74" text-anchor="middle">pod annotation</text>
+  <text class="code" x="710" y="92" text-anchor="middle">NetworkAttachmentDef.</text>
+  <path class="line" d="M380 96 V170 H240 V198" marker-end="url(#arrow)"/>
+  <path class="line" d="M460 96 V170 H600 V198" marker-end="url(#arrow)"/>
+  <text class="label" x="250" y="160">1. default network</text>
+  <text class="label" x="480" y="160">2. each additional network</text>
+  <rect class="ok" x="140" y="200" width="200" height="56" rx="8"/>
+  <text class="strong" x="240" y="224" text-anchor="middle">flannel</text>
+  <text class="code" x="240" y="244" text-anchor="middle">creates eth0</text>
+  <rect class="ok" x="500" y="200" width="200" height="56" rx="8"/>
+  <text class="strong" x="600" y="224" text-anchor="middle">bridge + host-local</text>
+  <text class="code" x="600" y="244" text-anchor="middle">creates net1</text>
+  <rect class="frame" x="120" y="290" width="600" height="80" rx="10"/>
+  <text class="label" x="140" y="312">pod</text>
+  <rect class="box" x="200" y="318" width="120" height="36" rx="6"/>
+  <text class="code" x="260" y="341" text-anchor="middle">eth0 10.244.x.x</text>
+  <rect class="box" x="520" y="318" width="160" height="36" rx="6"/>
+  <text class="code" x="600" y="341" text-anchor="middle">net1 192.168.50.x</text>
+  <path class="line" d="M240 256 V316" marker-end="url(#arrow)"/>
+  <path class="line" d="M600 256 V316" marker-end="url(#arrow)"/>
+  <text class="bad" x="420" y="390" text-anchor="middle">If any delegate fails, the whole ADD fails and the pod stays in ContainerCreating.</text>
+</svg>

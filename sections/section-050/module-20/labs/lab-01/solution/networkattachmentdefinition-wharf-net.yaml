@@ -1,0 +1,7 @@
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: wharf-net
+  namespace: starfleet-083-050-02-01
+spec:
+  config: '{"cniVersion": "1.0.0", "name": "wharf-net", "type": "bridge", "bridge": "wharf0", "ipam": {"type": "host-local", "subnet": "192.168.75.0/24"}}'

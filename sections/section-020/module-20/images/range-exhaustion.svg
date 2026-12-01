@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 380" width="840" height="380" role="img" aria-labelledby="title desc">
+  <title id="title">Where an exhausted range fails</title>
+  <desc id="desc">The kubelet asks the runtime for a pod sandbox, the runtime calls CNI ADD and host-local looks for a free address. If the range is full, ADD fails, the event FailedCreatePodSandBox shows no IP addresses available in range set and the pod stays in ContainerCreating.</desc>
+  <style>
+    .box { fill: #f4f5f7; stroke: #5b6472; }
+    .ask { fill: #fff7e0; stroke: #b7791f; }
+    .ok { fill: #e3f5e8; stroke: #2f855a; }
+    .drop { fill: #fde8e8; stroke: #c53030; }
+    .box, .ask, .ok, .drop { stroke-width: 1.5; }
+    .frame { fill: none; stroke: #9aa5b4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2933; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .label { font-size: 13px; font-weight: 600; fill: #7b8494; }
+    .strong { font-weight: 600; }
+    .good { fill: #2f855a; }
+    .bad { fill: #c53030; }
+    .line { fill: none; stroke: #7b8494; stroke-width: 1.5; }
+    .badline { fill: none; stroke: #c53030; stroke-width: 1.5; stroke-dasharray: 6 5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#7b8494" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="arrowbad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#c53030" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="box" x="30" y="40" width="240" height="56" rx="8"/>
+  <text x="150.0" y="64" text-anchor="middle" class="strong">kubelet creates</text>
+  <text x="150.0" y="82" text-anchor="middle" class="strong">pod sandbox</text>
+  <rect class="box" x="300" y="40" width="240" height="56" rx="8"/>
+  <text x="420.0" y="64" text-anchor="middle" class="strong">runtime calls</text>
+  <text x="420.0" y="82" text-anchor="middle" class="code">CNI ADD</text>
+  <rect class="ask" x="570" y="40" width="240" height="56" rx="8"/>
+  <text x="690.0" y="64" text-anchor="middle" class="strong">host-local looks for</text>
+  <text x="690.0" y="82" text-anchor="middle" class="strong">a free address</text>
+  <path class="line" d="M270 68 H298" marker-end="url(#arrow)"/>
+  <path class="line" d="M540 68 H568" marker-end="url(#arrow)"/>
+  <rect class="ok" x="450" y="170" width="170" height="60" rx="8"/>
+  <text x="535.0" y="196" text-anchor="middle" class="strong">pod gets</text>
+  <text x="535.0" y="214" text-anchor="middle" class="strong">an address</text>
+  <rect class="drop" x="650" y="170" width="170" height="60" rx="8"/>
+  <text x="735.0" y="205" text-anchor="middle" class="strong">range full</text>
+  <path class="line" d="M650 96 L560 168" marker-end="url(#arrow)"/>
+  <path class="badline" d="M730 96 V168" marker-end="url(#arrowbad)"/>
+  <rect class="drop" x="330" y="290" width="490" height="60" rx="8"/>
+  <text x="575.0" y="316" text-anchor="middle" class="strong">FailedCreatePodSandBox, pod stays ContainerCreating</text>
+  <text x="575.0" y="334" text-anchor="middle" class="code">no IP addresses available in range set</text>
+  <path class="badline" d="M735 230 V288" marker-end="url(#arrowbad)"/>
+  <text x="30" y="200" text-anchor="start" class="label">Other nodes keep working:</text>
+  <text x="30" y="222" text-anchor="start" class="label">each has its own range.</text>
+</svg>
